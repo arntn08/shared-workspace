@@ -222,11 +222,31 @@ export default function Tally() {
     let cancelled = false
     const loadMonthlyScheduledDays = async () => {
       try {
+        const [selectedYear, selectedMonth] = month.split('-').map(Number)
+        const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December']
+        const selectedMonthName = monthNames[selectedMonth - 1]
         const scheduledDateKeys = new Set<string>()
+        const { data: scheduleFiles, error: scheduleFilesError } = await supabase
+          .from('files')
+          .select('id,title,month_label')
+          .eq('kind', 'gsheet')
+          .order('created_at', { ascending: false })
+        if (scheduleFilesError) throw scheduleFilesError
+        const fileRows = (scheduleFiles ?? []) as Array<{id:string;title:string;month_label:string|null}>
+        const normalizedMonthLabel = (selectedMonthName + ' ' + selectedYear).toUpperCase()
+        const scheduleFile =
+          fileRows.find(file => file.month_label?.trim().toUpperCase() === normalizedMonthLabel) ??
+          fileRows.find(file => file.title?.trim().toUpperCase() === selectedMonthName.toUpperCase()) ??
+          fileRows.find(file => file.title?.toUpperCase().includes(selectedMonthName.toUpperCase()) && file.title?.includes(String(selectedYear)))
+
         const { data: monthlyTeams, error: monthlyTeamsError } = await supabase
           .from('installation_teams')
           .select('id,department_id,code,name,active')
         if (monthlyTeamsError) throw monthlyTeamsError
+        const { data: monthlyDepartments, error: monthlyDepartmentsError } = await supabase
+          .from('installation_departments')
+          .select('id,code,name,active')
+        if (monthlyDepartmentsError) throw monthlyDepartmentsError
         const teamByNormalizedCode = new Map<string, Team>()
         const normalizeTeamCode = (value: string) => {
           const compact = value.trim().toUpperCase().replace(/\s+/g, '')
@@ -259,7 +279,7 @@ export default function Tally() {
           const tabs = (firstSheet.tabs ?? []) as string[]
           const dailyTabs = tabs.filter(tab => {
             const match = tab.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
-            if (!match || match[1].toUpperCase() !== monthNames[selectedMonth - 1].slice(0, 3).toUpperCase()) return false
+            if (!match || match[1].toUpperCase() !== selectedMonthName.slice(0, 3).toUpperCase()) return false
             const day = Number(match[2])
             return Number.isInteger(day) && day >= 1 && day <= new Date(selectedYear, selectedMonth, 0).getDate()
           })
@@ -355,7 +375,7 @@ export default function Tally() {
               assignedTeam = teamByNormalizedCode.get(normalizeTeamCode(rosterPerson.code))
               if (!assignedTeam) return
               const rosterGroup = (rosterPerson.team ?? '').toUpperCase()
-              const departmentCode = departmentRows.find(dept => dept.id === assignedTeam?.department_id)?.code.toUpperCase() ?? ''
+              const departmentCode = ((monthlyDepartments ?? []) as Department[]).find(dept => dept.id === assignedTeam?.department_id)?.code.toUpperCase() ?? ''
               if (departmentCode === 'SLI' && /SLR/.test(rosterGroup)) return
               if (departmentCode === 'SLR' && !/SLR/.test(rosterGroup)) return
               if (departmentCode === 'OMT' && !/OMT/.test(rosterGroup)) return
@@ -365,10 +385,10 @@ export default function Tally() {
         }
   
         const scheduledDaysByTeam: Record<string, number> = {}
-        teamRows.forEach(team => {
+        ;((monthlyTeams ?? []) as Team[]).forEach(team => {
           scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(team.id + '|')).length
         })
-        setScheduledDays(scheduledDaysByTeam)
+        if (!cancelled) setScheduledDays(scheduledDaysByTeam)
   
   
       } catch (err) {
