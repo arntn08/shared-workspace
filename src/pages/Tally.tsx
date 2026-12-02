@@ -271,13 +271,26 @@ export default function Tally() {
       }
       teamRows.forEach(team => teamByNormalizedCode.set(normalizeTeamCode(team.code), team))
 
-      if (scheduleFile) {
-        const { data: firstSheet, error: firstSheetError } = await supabase.functions.invoke('read-sheet', {
-          body: { fileId: scheduleFile.id }
-        })
-        if (firstSheetError || !firstSheet || firstSheet.error) {
-          throw new Error(firstSheet?.error || firstSheetError?.message || 'Could not read the monthly schedule spreadsheet.')
+      const invokeReadSheet = async (body: { fileId: string; tab?: string }) => {
+        let lastFailure: unknown = null
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const { data, error } = await supabase.functions.invoke('read-sheet', { body })
+          if (!error && data && !data.error) return data
+          lastFailure = new Error(data?.error || error?.message || 'Could not read the schedule spreadsheet.')
+          const status = (error as any)?.context?.status
+          // Edge Functions can occasionally return a transient 502 during a cold start.
+          // Retry server/network failures, but do not repeat authorization or missing-file errors.
+          if (attempt < 2 && (!status || status >= 500)) {
+            await new Promise(resolve => window.setTimeout(resolve, 700 * (attempt + 1)))
+            continue
+          }
+          break
         }
+        throw lastFailure instanceof Error ? lastFailure : new Error('Could not read the schedule spreadsheet after 3 attempts.')
+      }
+
+      if (scheduleFile) {
+        const firstSheet = await invokeReadSheet({ fileId: scheduleFile.id })
 
         const tabs = (firstSheet.tabs ?? []) as string[]
         const dailyTabs = tabs.filter(tab => {
@@ -328,12 +341,7 @@ export default function Tally() {
         for (let offset = 0; offset < remainingTabs.length; offset += batchSize) {
           const batch = remainingTabs.slice(offset, offset + batchSize)
           const results = await Promise.all(batch.map(async tab => {
-            const { data, error } = await supabase.functions.invoke('read-sheet', {
-              body: { fileId: scheduleFile.id, tab }
-            })
-            if (error || !data || data.error) {
-              throw new Error(data?.error || error?.message || ('Could not read schedule tab ' + tab + '.'))
-            }
+            const data = await invokeReadSheet({ fileId: scheduleFile.id, tab })
             return { tab, rows: data.rows ?? [] }
           }))
           results.forEach(result => processDailyTab(result.tab, result.rows))
