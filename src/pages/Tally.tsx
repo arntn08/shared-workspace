@@ -251,7 +251,11 @@ export default function Tally() {
         const normalizeTeamCode = (value: string) => {
           const compact = value.trim().toUpperCase().replace(/\s+/g, '')
           const omt = compact.match(/^AHBA_OMT0*(\d+)$/)
-          return omt ? 'AHBA_OMT' + omt[1].padStart(3, '0') : compact
+          if (omt) return 'AHBA_OMT' + omt[1].padStart(3, '0')
+          // Historical spreadsheet code AHBA_NI maps to the current SLI roster.
+          const ni = compact.match(/^AHBA_NI0*(\d+)$/)
+          if (ni) return 'AHBA_SLI' + ni[1].padStart(3, '0')
+          return compact
         }
         ;((monthlyTeams ?? []) as Team[]).forEach(team => teamByNormalizedCode.set(normalizeTeamCode(team.code), team))
   
@@ -308,9 +312,10 @@ export default function Tally() {
               if (!eligibleSections.has(section)) return
               const sheetTeamCode = cells[3] ?? ''
               if (!sheetTeamCode) return
-              // Driver / technician / technician-2 cells. A code-only placeholder
-              // (such as an unfilled team row) is not considered a scheduled day.
-              if (!cells.slice(4, 7).some(Boolean)) return
+              // OMT daily tabs schedule by team code alone (the technician
+              // cells are often intentionally blank). Other sections need an
+              // assigned driver/technician so empty placeholders are excluded.
+              if (section !== 'TEAMSLROMT' && !cells.slice(4, 7).some(Boolean)) return
               const team = teamByNormalizedCode.get(normalizeTeamCode(sheetTeamCode))
               if (team) scheduledDateKeys.add(team.id + '|' + dateKey)
             })
