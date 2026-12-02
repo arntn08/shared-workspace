@@ -167,6 +167,7 @@ export default function Tally() {
   const [hoveredQuotaPreview, setHoveredQuotaPreview] = useState<string | null>(null)
   const [selectedQuotaTeamId, setSelectedQuotaTeamId] = useState<string | null>(null)
   const [quotaTargets, setQuotaTargets] = useState<Record<string, number>>({})
+  const [scheduledDays, setScheduledDays] = useState<Record<string, number>>({})
   const [quotaDraft, setQuotaDraft] = useState<number>(50)
   const [quotaEditMode, setQuotaEditMode] = useState(false)
   const [savingQuota, setSavingQuota] = useState(false)
@@ -240,6 +241,46 @@ export default function Tally() {
 
       setDepartments(departmentRows)
       setTeams(teamRows)
+
+      // Count distinct calendar dates where the exact configured team code
+      // appears with at least one named employee in the saved daily schedule.
+      // Exact matching intentionally excludes grouped/unmapped schedule sections.
+      const scheduledDaysByTeam: Record<string, number> = {}
+      const teamCodes = teamRows.map(team => team.code).filter(Boolean)
+      if (teamCodes.length) {
+        const scheduleRows: Array<{tab:string;employee_team:string|null;employee_name:string|null}> = []
+        const pageSize = 1000
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabase
+            .from('schedule_daily_assignments')
+            .select('tab,employee_team,employee_name')
+            .in('employee_team', teamCodes)
+            .range(offset, offset + pageSize - 1)
+          if (error) throw error
+          const page = (data ?? []) as Array<{tab:string;employee_team:string|null;employee_name:string|null}>
+          scheduleRows.push(...page)
+          if (page.length < pageSize) break
+        }
+
+        const [selectedYear, selectedMonth] = month.split('-').map(Number)
+        const monthPrefix = new Date(selectedYear, selectedMonth - 1, 1)
+          .toLocaleString('en-US', { month: 'short' }).toUpperCase()
+        const scheduledDateKeys = new Set<string>()
+        scheduleRows.forEach(row => {
+          const employeeName = row.employee_name?.trim()
+          const teamCode = row.employee_team?.trim()
+          const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\\s+(\\d{1,2})$/i)
+          if (!employeeName || !teamCode || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
+          const day = Number(tabMatch[2])
+          const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
+          if (!Number.isInteger(day) || day < 1 || day > lastDay) return
+          scheduledDateKeys.add(`${teamCode}|${month}-${String(day).padStart(2, '0')}`)
+        })
+        teamRows.forEach(team => {
+          scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(`${team.code}|`)).length
+        })
+      }
+      setScheduledDays(scheduledDaysByTeam)
 
       const { data: quotaRows, error: quotaError } = await supabase
         .from('installation_team_monthly_quotas')
@@ -1501,6 +1542,7 @@ export default function Tally() {
               <thead><tr>
                 <th style={{textAlign:'left',padding:'.55rem'}}>Team</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Team Total</th>
+                <th style={{textAlign:'right',padding:'.55rem'}}>Scheduled Days</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Target</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Completion rate</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Shortfall</th>
@@ -1537,6 +1579,7 @@ export default function Tally() {
                       <span style={{display:'block',marginTop:'.3rem',paddingTop:'.3rem',borderTop:'1px solid #e2e8f0',color:'#64748b',fontSize:'.72rem'}}>Click the total for full details</span>
                     </div>}
                   </td>
+                  <td style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{scheduledDays[team.id] ?? 0}</td>
                   <td style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{target.toLocaleString()}</td>
                   <td style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{completionRate===null?'—':`${completionRate.toFixed(1)}%`}</td>
                   <td style={{textAlign:'right',padding:'.65rem',fontVariantNumeric:'tabular-nums'}}>{shortfall}</td>
