@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import * as XLSX from 'xlsx'
 import ExcelJS from 'exceljs'
+import { jsPDF } from 'jspdf'
 
 type Department = {
   id: string
@@ -939,6 +940,143 @@ export default function Tally() {
     [dates, activeTeams, uniqueImportedLoads, tallyOverrides, editDraft]
   )
 
+  function exportMonthlyQuotaPdf() {
+    if (!activeTeams.length) return
+
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true })
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const pageHeight = doc.internal.pageSize.getHeight()
+    const margin = 12
+    const department = departments.find(item => item.id === departmentId)
+    const departmentLabel = department?.code ?? 'Department'
+    const monthLabel = new Date(`${month}-01T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    const generatedLabel = new Date().toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
+    const rows = activeTeams.map(team => {
+      const total = getMTD(team.id)
+      const target = getTeamQuota(team.id)
+      const teamLoads = monthLoads.filter(row => row.team_id === team.id)
+      const completedLoads = teamLoads.filter(row => String(row.status).trim().toUpperCase() === 'COMPLETED').length
+      const completionRate = teamLoads.length ? completedLoads / teamLoads.length * 100 : null
+      const shortfall = Math.max(0, target - total)
+      const critical = target > 0 && total <= target * .4
+      const nte = target > 0 && total <= target * .6
+      const below = total < target
+      const status = target === 0 ? 'No target' : critical ? 'NTE + Disciplinary Action' : nte ? 'Subject for NTE' : below ? 'Below quota' : 'Quota'
+      const statusColor: [number, number, number] = critical || nte ? [185, 28, 28] : below ? [180, 103, 0] : [20, 126, 70]
+      const fillColor: [number, number, number] = critical ? [250, 226, 229] : nte ? [252, 235, 237] : below ? [250, 242, 229] : [233, 245, 239]
+      return {
+        team,
+        total,
+        scheduled: scheduledDays[team.id] ?? 0,
+        target,
+        completionRate,
+        shortfall,
+        status,
+        statusColor,
+        fillColor
+      }
+    })
+
+    const atQuota = rows.filter(row => row.total >= row.target).length
+    const columns = [
+      { label: 'TEAM', width: 78, align: 'left' as const },
+      { label: 'TEAM TOTAL', width: 24, align: 'right' as const },
+      { label: 'SCHEDULED DAYS', width: 24, align: 'right' as const },
+      { label: 'TARGET', width: 20, align: 'right' as const },
+      { label: 'COMPLETION RATE', width: 28, align: 'right' as const },
+      { label: 'SHORTFALL', width: 20, align: 'right' as const },
+      { label: 'STATUS', width: 79, align: 'left' as const }
+    ]
+    const tableWidth = columns.reduce((sum, column) => sum + column.width, 0)
+    const tableX = (pageWidth - tableWidth) / 2
+    const drawPageHeader = (pageNumber: number) => {
+      doc.setFillColor(20, 66, 46)
+      doc.rect(0, 0, pageWidth, 25, 'F')
+      doc.setTextColor(255, 255, 255)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(15)
+      doc.text('AHBA DEVELOPMENT', margin, 10)
+      doc.setFontSize(9)
+      doc.setFont('helvetica', 'normal')
+      doc.text('MONTHLY TEAM QUOTA REPORT', margin, 17)
+      doc.setFontSize(8)
+      doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 11, { align: 'right' })
+      doc.text(`Generated: ${generatedLabel}`, pageWidth - margin, 18, { align: 'right' })
+
+      doc.setTextColor(30, 41, 59)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(9)
+      doc.text(`${atQuota} of ${rows.length} active teams at quota`, margin, 33)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7)
+      doc.setTextColor(90, 100, 110)
+      doc.text(`Shared target per team: ${rows.length ? rows[0].target.toLocaleString() : 0}  |  Team totals are completed installations for the selected month`, margin, 38)
+
+      let x = tableX
+      const headerY = 43
+      doc.setFillColor(232, 239, 248)
+      doc.rect(tableX, headerY, tableWidth, 9, 'F')
+      doc.setDrawColor(205, 216, 229)
+      doc.setLineWidth(.2)
+      columns.forEach(column => {
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(6.5)
+        doc.setTextColor(55, 75, 105)
+        const textX = column.align === 'right' ? x + column.width - 2 : x + 2
+        doc.text(column.label, textX, headerY + 5.8, { align: column.align })
+        x += column.width
+      })
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7)
+      doc.setTextColor(100, 110, 120)
+      doc.text('Status thresholds are monitoring flags, not automatic sanctions.', margin, pageHeight - 8)
+      doc.text(`Page ${pageNumber}`, pageWidth - margin, pageHeight - 8, { align: 'right' })
+      return headerY + 9
+    }
+
+    let pageNumber = 1
+    let y = drawPageHeader(pageNumber)
+    rows.forEach(row => {
+      const teamLabel = `${row.team.code} · ${row.team.name}`
+      const teamLines = doc.splitTextToSize(teamLabel, columns[0].width - 4)
+      const statusLines = doc.splitTextToSize(row.status, columns[6].width - 4)
+      const lineCount = Math.max(teamLines.length, statusLines.length, 1)
+      const rowHeight = Math.max(8, lineCount * 3.5 + 3)
+      if (y + rowHeight > pageHeight - 14) {
+        doc.addPage()
+        pageNumber += 1
+        y = drawPageHeader(pageNumber)
+      }
+      doc.setFillColor(...row.fillColor)
+      doc.rect(tableX, y, tableWidth, rowHeight, 'F')
+      doc.setDrawColor(210, 220, 228)
+      doc.line(tableX, y + rowHeight, tableX + tableWidth, y + rowHeight)
+      const values = [
+        teamLines,
+        [row.total.toLocaleString()],
+        [String(row.scheduled)],
+        [row.target.toLocaleString()],
+        [row.completionRate === null ? '—' : `${row.completionRate.toFixed(1)}%`],
+        [row.shortfall.toLocaleString()],
+        statusLines
+      ]
+      let x = tableX
+      values.forEach((value, index) => {
+        const column = columns[index]
+        const textX = column.align === 'right' ? x + column.width - 2 : x + 2
+        if (index === 6) doc.setTextColor(...row.statusColor)
+        else doc.setTextColor(28, 39, 52)
+        doc.setFont('helvetica', index === 0 || index === 6 ? 'bold' : 'normal')
+        doc.setFontSize(7)
+        doc.text(value, textX, y + 4.8, { align: column.align, lineHeightFactor: 1.15 })
+        x += column.width
+      })
+      y += rowHeight
+    })
+
+    doc.save(`AHBA-Monthly-Team-Quota-${departmentLabel}-${month}.pdf`)
+  }
+
   async function exportMonthlyExcel(selectedDepartmentId: string) {
     const selectedTeamIds = new Set(teams.filter(team => team.department_id === selectedDepartmentId).map(team => team.id))
     const selectedDepartment = departments.find(item => item.id === selectedDepartmentId)
@@ -1662,6 +1800,7 @@ export default function Tally() {
             </div>
             <div style={{display:'flex',alignItems:'center',gap:'.5rem',flexWrap:'wrap'}}>
               <strong>{activeTeams.filter(team=>getMTD(team.id)>=getTeamQuota(team.id)).length} / {activeTeams.length} teams at quota</strong>
+              <button type="button" className="btn primary" onClick={exportMonthlyQuotaPdf} disabled={activeTeams.length===0}>Export PDF</button>
               {canEdit && !quotaEditMode && <button type="button" className="btn" onClick={()=>{
                 const currentTargets=activeTeams.map(team=>getTeamQuota(team.id))
                 const uniform=currentTargets.length>0 && currentTargets.every(value=>value===currentTargets[0])
