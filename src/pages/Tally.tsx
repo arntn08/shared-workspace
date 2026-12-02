@@ -248,8 +248,8 @@ export default function Tally() {
       const scheduledDaysByTeam: Record<string, number> = {}
       const teamByNormalizedCode = new Map<string, Team>()
       const normalizeTeamCode = (value: string) => {
-        const compact = value.trim().toUpperCase().replace(/\\s+/g, '')
-        const omt = compact.match(/^AHBA_OMT0*(\\d+)$/)
+        const compact = value.trim().toUpperCase().replace(/\s+/g, '')
+        const omt = compact.match(/^AHBA_OMT0*(\d+)$/)
         return omt ? `AHBA_OMT${omt[1].padStart(3, '0')}` : compact
       }
       teamRows.forEach(team => teamByNormalizedCode.set(normalizeTeamCode(team.code), team))
@@ -260,7 +260,7 @@ export default function Tally() {
       if (rosterError) throw rosterError
       const rosterByName = new Map<string, { code: string | null; team: string | null }>()
       ;((rosterData ?? []) as Array<{name:string;code:string|null;team:string|null}>).forEach(person => {
-        const normalizedName = person.name?.trim().replace(/^\\*+/, '').toUpperCase()
+        const normalizedName = person.name?.trim().replace(/^\*+/, '').toUpperCase()
         if (normalizedName && !rosterByName.has(normalizedName)) {
           rosterByName.set(normalizedName, { code: person.code, team: person.team })
         }
@@ -284,9 +284,9 @@ export default function Tally() {
       const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
       const scheduledDateKeys = new Set<string>()
       scheduleRows.forEach(row => {
-        const employeeName = row.employee_name?.trim().replace(/^\\*+/, '').toUpperCase()
+        const employeeName = row.employee_name?.trim().replace(/^\*+/, '').toUpperCase()
         const sectionCode = row.employee_team?.trim()
-        const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\\s+(\\d{1,2})$/i)
+        const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
         if (!employeeName || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
         const day = Number(tabMatch[2])
         if (!Number.isInteger(day) || day < 1 || day > lastDay) return
