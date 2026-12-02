@@ -242,44 +242,77 @@ export default function Tally() {
       setDepartments(departmentRows)
       setTeams(teamRows)
 
-      // Count distinct calendar dates where the exact configured team code
-      // appears with at least one named employee in the saved daily schedule.
-      // Exact matching intentionally excludes grouped/unmapped schedule sections.
+      // Count each distinct schedule date for the configured team assigned to
+      // the employee. Schedule tabs often use group headings (Cielo, NAP Audit,
+      // SLR, Coding/Restday), so resolve those rows through the employee roster.
       const scheduledDaysByTeam: Record<string, number> = {}
-      const teamCodes = teamRows.map(team => team.code).filter(Boolean)
-      if (teamCodes.length) {
-        const scheduleRows: Array<{tab:string;employee_team:string|null;employee_name:string|null}> = []
-        const pageSize = 1000
-        for (let offset = 0; ; offset += pageSize) {
-          const { data, error } = await supabase
-            .from('schedule_daily_assignments')
-            .select('tab,employee_team,employee_name')
-            .in('employee_team', teamCodes)
-            .range(offset, offset + pageSize - 1)
-          if (error) throw error
-          const page = (data ?? []) as Array<{tab:string;employee_team:string|null;employee_name:string|null}>
-          scheduleRows.push(...page)
-          if (page.length < pageSize) break
+      const teamByNormalizedCode = new Map<string, Team>()
+      const normalizeTeamCode = (value: string) => {
+        const compact = value.trim().toUpperCase().replace(/\\s+/g, '')
+        const omt = compact.match(/^AHBA_OMT0*(\\d+)$/)
+        return omt ? `AHBA_OMT${omt[1].padStart(3, '0')}` : compact
+      }
+      teamRows.forEach(team => teamByNormalizedCode.set(normalizeTeamCode(team.code), team))
+
+      const { data: rosterData, error: rosterError } = await supabase
+        .from('roster')
+        .select('name,code,team')
+      if (rosterError) throw rosterError
+      const rosterByName = new Map<string, { code: string | null; team: string | null }>()
+      ;((rosterData ?? []) as Array<{name:string;code:string|null;team:string|null}>).forEach(person => {
+        const normalizedName = person.name?.trim().replace(/^\\*+/, '').toUpperCase()
+        if (normalizedName && !rosterByName.has(normalizedName)) {
+          rosterByName.set(normalizedName, { code: person.code, team: person.team })
+        }
+      })
+
+      const scheduleRows: Array<{tab:string;employee_team:string|null;employee_name:string|null}> = []
+      const pageSize = 1000
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase
+          .from('schedule_daily_assignments')
+          .select('tab,employee_team,employee_name')
+          .range(offset, offset + pageSize - 1)
+        if (error) throw error
+        const page = (data ?? []) as Array<{tab:string;employee_team:string|null;employee_name:string|null}>
+        scheduleRows.push(...page)
+        if (page.length < pageSize) break
+      }
+
+      const [selectedYear, selectedMonth] = month.split('-').map(Number)
+      const monthPrefix = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][selectedMonth - 1]
+      const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
+      const scheduledDateKeys = new Set<string>()
+      scheduleRows.forEach(row => {
+        const employeeName = row.employee_name?.trim().replace(/^\\*+/, '').toUpperCase()
+        const sectionCode = row.employee_team?.trim()
+        const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\\s+(\\d{1,2})$/i)
+        if (!employeeName || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
+        const day = Number(tabMatch[2])
+        if (!Number.isInteger(day) || day < 1 || day > lastDay) return
+
+        // An explicit configured team code in the schedule takes precedence.
+        let assignedTeam = sectionCode ? teamByNormalizedCode.get(normalizeTeamCode(sectionCode)) : undefined
+        if (!assignedTeam) {
+          const rosterPerson = rosterByName.get(employeeName)
+          if (!rosterPerson?.code) return
+          assignedTeam = teamByNormalizedCode.get(normalizeTeamCode(rosterPerson.code))
+          if (!assignedTeam) return
+
+          // Guard against stale/mismatched roster codes (for example, an SLR
+          // roster member carrying an SLI code). Never move them across teams.
+          const rosterGroup = (rosterPerson.team ?? '').toUpperCase()
+          const departmentCode = departmentRows.find(dept => dept.id === assignedTeam?.department_id)?.code.toUpperCase() ?? ''
+          if (departmentCode === 'SLI' && /SLR/.test(rosterGroup)) return
+          if (departmentCode === 'SLR' && !/SLR/.test(rosterGroup)) return
+          if (departmentCode === 'OMT' && !/OMT/.test(rosterGroup)) return
         }
 
-        const [selectedYear, selectedMonth] = month.split('-').map(Number)
-        const monthPrefix = new Date(selectedYear, selectedMonth - 1, 1)
-          .toLocaleString('en-US', { month: 'short' }).toUpperCase()
-        const scheduledDateKeys = new Set<string>()
-        scheduleRows.forEach(row => {
-          const employeeName = row.employee_name?.trim()
-          const teamCode = row.employee_team?.trim()
-          const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
-          if (!employeeName || !teamCode || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
-          const day = Number(tabMatch[2])
-          const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
-          if (!Number.isInteger(day) || day < 1 || day > lastDay) return
-          scheduledDateKeys.add(`${teamCode}|${month}-${String(day).padStart(2, '0')}`)
-        })
-        teamRows.forEach(team => {
-          scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(`${team.code}|`)).length
-        })
-      }
+        scheduledDateKeys.add(`${assignedTeam.id}|${month}-${String(day).padStart(2, '0')}`)
+      })
+      teamRows.forEach(team => {
+        scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(`${team.id}|`)).length
+      })
       setScheduledDays(scheduledDaysByTeam)
 
       const { data: quotaRows, error: quotaError } = await supabase
