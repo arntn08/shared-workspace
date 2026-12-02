@@ -216,6 +216,172 @@ export default function Tally() {
     [teams, departmentId, canEdit, myTeamCodes]
   )
 
+  // Load monthly schedule counts independently from the weekly tally board.
+  // Changing weeks or departments must never reread every Google Sheets tab.
+  useEffect(() => {
+    let cancelled = false
+    const loadMonthlyScheduledDays = async () => {
+      try {
+        const scheduledDateKeys = new Set<string>()
+        const { data: monthlyTeams, error: monthlyTeamsError } = await supabase
+          .from('installation_teams')
+          .select('id,department_id,code,name,active')
+        if (monthlyTeamsError) throw monthlyTeamsError
+        const teamByNormalizedCode = new Map<string, Team>()
+        const normalizeTeamCode = (value: string) => {
+          const compact = value.trim().toUpperCase().replace(/\s+/g, '')
+          const omt = compact.match(/^AHBA_OMT0*(\d+)$/)
+          return omt ? 'AHBA_OMT' + omt[1].padStart(3, '0') : compact
+        }
+        ;((monthlyTeams ?? []) as Team[]).forEach(team => teamByNormalizedCode.set(normalizeTeamCode(team.code), team))
+  
+        const invokeReadSheet = async (body: { fileId: string; tab?: string }) => {
+          let lastFailure: unknown = null
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            const { data, error } = await supabase.functions.invoke('read-sheet', { body })
+            if (!error && data && !data.error) return data
+            lastFailure = new Error(data?.error || error?.message || 'Could not read the schedule spreadsheet.')
+            const status = (error as any)?.context?.status
+            // Edge Functions can occasionally return a transient 502 during a cold start.
+            // Retry server/network failures, but do not repeat authorization or missing-file errors.
+            if (attempt < 2 && (!status || status >= 500)) {
+              await new Promise(resolve => window.setTimeout(resolve, 700 * (attempt + 1)))
+              continue
+            }
+            break
+          }
+          throw lastFailure instanceof Error ? lastFailure : new Error('Could not read the schedule spreadsheet after 3 attempts.')
+        }
+  
+        if (scheduleFile) {
+          const firstSheet = await invokeReadSheet({ fileId: scheduleFile.id })
+  
+          const tabs = (firstSheet.tabs ?? []) as string[]
+          const dailyTabs = tabs.filter(tab => {
+            const match = tab.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
+            if (!match || match[1].toUpperCase() !== monthNames[selectedMonth - 1].slice(0, 3).toUpperCase()) return false
+            const day = Number(match[2])
+            return Number.isInteger(day) && day >= 1 && day <= new Date(selectedYear, selectedMonth, 0).getDate()
+          })
+  
+          const eligibleSections = new Set(['TEAMSLR2MANTEAM', 'TEAMSLROMT', 'NAPAUDITTEAM', 'CIELONEWINSTALL'])
+          const processDailyTab = (tabName: string, rawRows: unknown[]) => {
+            const tabMatch = tabName.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
+            if (!tabMatch) return
+            const day = Number(tabMatch[2])
+            const dateKey = String(selectedYear) + '-' + String(selectedMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0')
+            let section = ''
+  
+            ;(rawRows ?? []).forEach(rawRow => {
+              const cells = (Array.isArray(rawRow) ? rawRow : []).map(value => String(value ?? '').trim())
+              const headingCell = cells.slice(0, 3).find(Boolean)
+              if (headingCell) {
+                const heading = headingCell.toUpperCase().replace(/[^A-Z0-9]/g, '')
+                if (heading.startsWith('TEAMSLR2MANTEAM')) section = 'TEAMSLR2MANTEAM'
+                else if (heading.startsWith('TEAMSLROMT')) section = 'TEAMSLROMT'
+                else if (heading.startsWith('NAPAUDITTEAM')) section = 'NAPAUDITTEAM'
+                else if (heading.startsWith('CIELONEWINSTALL')) section = 'CIELONEWINSTALL'
+                else if (heading.startsWith('CODINGRESTDAY')) section = 'CODINGRESTDAY'
+                else if (['RESERVED','ADVANCETEAM','OFFICE','BACKEND','QA'].includes(heading)) section = heading
+              }
+  
+              if (!eligibleSections.has(section)) return
+              const sheetTeamCode = cells[3] ?? ''
+              if (!sheetTeamCode) return
+              // Driver / technician / technician-2 cells. A code-only placeholder
+              // (such as an unfilled team row) is not considered a scheduled day.
+              if (!cells.slice(4, 7).some(Boolean)) return
+              const team = teamByNormalizedCode.get(normalizeTeamCode(sheetTeamCode))
+              if (team) scheduledDateKeys.add(team.id + '|' + dateKey)
+            })
+          }
+  
+          if (firstSheet.tab && dailyTabs.includes(firstSheet.tab)) {
+            processDailyTab(firstSheet.tab, firstSheet.rows ?? [])
+          }
+  
+          const remainingTabs = dailyTabs.filter(tab => tab !== firstSheet.tab)
+          const batchSize = 4
+          for (let offset = 0; offset < remainingTabs.length; offset += batchSize) {
+            const batch = remainingTabs.slice(offset, offset + batchSize)
+            const results = await Promise.all(batch.map(async tab => {
+              const data = await invokeReadSheet({ fileId: scheduleFile.id, tab })
+              return { tab, rows: data.rows ?? [] }
+            }))
+            results.forEach(result => processDailyTab(result.tab, result.rows))
+          }
+        } else {
+          // No registered spreadsheet for this month: retain the database
+          // snapshot fallback for months that have not been registered yet.
+          const { data: rosterData, error: rosterError } = await supabase
+            .from('roster')
+            .select('name,code,team')
+          if (rosterError) throw rosterError
+          const rosterByName = new Map<string, { code: string | null; team: string | null }>()
+          ;((rosterData ?? []) as Array<{name:string;code:string|null;team:string|null}>).forEach(person => {
+            const normalizedName = person.name?.trim().replace(/^\*+/, '').toUpperCase()
+            if (normalizedName && !rosterByName.has(normalizedName)) {
+              rosterByName.set(normalizedName, { code: person.code, team: person.team })
+            }
+          })
+  
+          const scheduleRows: Array<{tab:string;employee_team:string|null;employee_name:string|null}> = []
+          const pageSize = 1000
+          for (let offset = 0; ; offset += pageSize) {
+            const { data, error } = await supabase
+              .from('schedule_daily_assignments')
+              .select('tab,employee_team,employee_name')
+              .range(offset, offset + pageSize - 1)
+            if (error) throw error
+            const page = (data ?? []) as Array<{tab:string;employee_team:string|null;employee_name:string|null}>
+            scheduleRows.push(...page)
+            if (page.length < pageSize) break
+          }
+  
+          const monthPrefix = monthNames[selectedMonth - 1].slice(0, 3).toUpperCase()
+          const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
+          scheduleRows.forEach(row => {
+            const employeeName = row.employee_name?.trim().replace(/^\*+/, '').toUpperCase()
+            const sectionCode = row.employee_team?.trim()
+            const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
+            if (!employeeName || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
+            const day = Number(tabMatch[2])
+            if (!Number.isInteger(day) || day < 1 || day > lastDay) return
+  
+            let assignedTeam = sectionCode ? teamByNormalizedCode.get(normalizeTeamCode(sectionCode)) : undefined
+            if (!assignedTeam) {
+              const rosterPerson = rosterByName.get(employeeName)
+              if (!rosterPerson?.code) return
+              assignedTeam = teamByNormalizedCode.get(normalizeTeamCode(rosterPerson.code))
+              if (!assignedTeam) return
+              const rosterGroup = (rosterPerson.team ?? '').toUpperCase()
+              const departmentCode = departmentRows.find(dept => dept.id === assignedTeam?.department_id)?.code.toUpperCase() ?? ''
+              if (departmentCode === 'SLI' && /SLR/.test(rosterGroup)) return
+              if (departmentCode === 'SLR' && !/SLR/.test(rosterGroup)) return
+              if (departmentCode === 'OMT' && !/OMT/.test(rosterGroup)) return
+            }
+            scheduledDateKeys.add(assignedTeam.id + '|' + month + '-' + String(day).padStart(2, '0'))
+          })
+        }
+  
+        const scheduledDaysByTeam: Record<string, number> = {}
+        teamRows.forEach(team => {
+          scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(team.id + '|')).length
+        })
+        setScheduledDays(scheduledDaysByTeam)
+  
+  
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Could not load monthly scheduled days:', err)
+          setError(err instanceof Error ? err.message : 'Could not load monthly scheduled days.')
+        }
+      }
+    }
+    void loadMonthlyScheduledDays()
+    return () => { cancelled = true }
+  }, [month])
+
   const loadBoard = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -241,170 +407,6 @@ export default function Tally() {
 
       setDepartments(departmentRows)
       setTeams(teamRows)
-
-      // Read every daily tab from the month’s registered Google Sheet. The
-      // schedule viewer only caches tabs that someone opens, so relying only
-      // on schedule_daily_assignments undercounts unopened dates.
-      const [selectedYear, selectedMonth] = month.split('-').map(Number)
-      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December']
-      const selectedMonthName = monthNames[selectedMonth - 1]
-      const { data: scheduleFiles, error: scheduleFilesError } = await supabase
-        .from('files')
-        .select('id,title,month_label')
-        .eq('kind', 'gsheet')
-        .order('created_at', { ascending: false })
-      if (scheduleFilesError) throw scheduleFilesError
-
-      const fileRows = (scheduleFiles ?? []) as Array<{id:string;title:string;month_label:string|null}>
-      const normalizedMonthLabel = (selectedMonthName + ' ' + selectedYear).toUpperCase()
-      const scheduleFile =
-        fileRows.find(file => file.month_label?.trim().toUpperCase() === normalizedMonthLabel) ??
-        fileRows.find(file => file.title?.trim().toUpperCase() === selectedMonthName.toUpperCase()) ??
-        fileRows.find(file => file.title?.toUpperCase().includes(selectedMonthName.toUpperCase()) && file.title?.includes(String(selectedYear)))
-
-      const scheduledDateKeys = new Set<string>()
-      const teamByNormalizedCode = new Map<string, Team>()
-      const normalizeTeamCode = (value: string) => {
-        const compact = value.trim().toUpperCase().replace(/\s+/g, '')
-        const omt = compact.match(/^AHBA_OMT0*(\d+)$/)
-        return omt ? 'AHBA_OMT' + omt[1].padStart(3, '0') : compact
-      }
-      teamRows.forEach(team => teamByNormalizedCode.set(normalizeTeamCode(team.code), team))
-
-      const invokeReadSheet = async (body: { fileId: string; tab?: string }) => {
-        let lastFailure: unknown = null
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          const { data, error } = await supabase.functions.invoke('read-sheet', { body })
-          if (!error && data && !data.error) return data
-          lastFailure = new Error(data?.error || error?.message || 'Could not read the schedule spreadsheet.')
-          const status = (error as any)?.context?.status
-          // Edge Functions can occasionally return a transient 502 during a cold start.
-          // Retry server/network failures, but do not repeat authorization or missing-file errors.
-          if (attempt < 2 && (!status || status >= 500)) {
-            await new Promise(resolve => window.setTimeout(resolve, 700 * (attempt + 1)))
-            continue
-          }
-          break
-        }
-        throw lastFailure instanceof Error ? lastFailure : new Error('Could not read the schedule spreadsheet after 3 attempts.')
-      }
-
-      if (scheduleFile) {
-        const firstSheet = await invokeReadSheet({ fileId: scheduleFile.id })
-
-        const tabs = (firstSheet.tabs ?? []) as string[]
-        const dailyTabs = tabs.filter(tab => {
-          const match = tab.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
-          if (!match || match[1].toUpperCase() !== monthNames[selectedMonth - 1].slice(0, 3).toUpperCase()) return false
-          const day = Number(match[2])
-          return Number.isInteger(day) && day >= 1 && day <= new Date(selectedYear, selectedMonth, 0).getDate()
-        })
-
-        const eligibleSections = new Set(['TEAMSLR2MANTEAM', 'TEAMSLROMT', 'NAPAUDITTEAM', 'CIELONEWINSTALL'])
-        const processDailyTab = (tabName: string, rawRows: unknown[]) => {
-          const tabMatch = tabName.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
-          if (!tabMatch) return
-          const day = Number(tabMatch[2])
-          const dateKey = String(selectedYear) + '-' + String(selectedMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0')
-          let section = ''
-
-          ;(rawRows ?? []).forEach(rawRow => {
-            const cells = (Array.isArray(rawRow) ? rawRow : []).map(value => String(value ?? '').trim())
-            const headingCell = cells.slice(0, 3).find(Boolean)
-            if (headingCell) {
-              const heading = headingCell.toUpperCase().replace(/[^A-Z0-9]/g, '')
-              if (heading.startsWith('TEAMSLR2MANTEAM')) section = 'TEAMSLR2MANTEAM'
-              else if (heading.startsWith('TEAMSLROMT')) section = 'TEAMSLROMT'
-              else if (heading.startsWith('NAPAUDITTEAM')) section = 'NAPAUDITTEAM'
-              else if (heading.startsWith('CIELONEWINSTALL')) section = 'CIELONEWINSTALL'
-              else if (heading.startsWith('CODINGRESTDAY')) section = 'CODINGRESTDAY'
-              else if (['RESERVED','ADVANCETEAM','OFFICE','BACKEND','QA'].includes(heading)) section = heading
-            }
-
-            if (!eligibleSections.has(section)) return
-            const sheetTeamCode = cells[3] ?? ''
-            if (!sheetTeamCode) return
-            // Driver / technician / technician-2 cells. A code-only placeholder
-            // (such as an unfilled team row) is not considered a scheduled day.
-            if (!cells.slice(4, 7).some(Boolean)) return
-            const team = teamByNormalizedCode.get(normalizeTeamCode(sheetTeamCode))
-            if (team) scheduledDateKeys.add(team.id + '|' + dateKey)
-          })
-        }
-
-        if (firstSheet.tab && dailyTabs.includes(firstSheet.tab)) {
-          processDailyTab(firstSheet.tab, firstSheet.rows ?? [])
-        }
-
-        const remainingTabs = dailyTabs.filter(tab => tab !== firstSheet.tab)
-        const batchSize = 4
-        for (let offset = 0; offset < remainingTabs.length; offset += batchSize) {
-          const batch = remainingTabs.slice(offset, offset + batchSize)
-          const results = await Promise.all(batch.map(async tab => {
-            const data = await invokeReadSheet({ fileId: scheduleFile.id, tab })
-            return { tab, rows: data.rows ?? [] }
-          }))
-          results.forEach(result => processDailyTab(result.tab, result.rows))
-        }
-      } else {
-        // No registered spreadsheet for this month: retain the database
-        // snapshot fallback for months that have not been registered yet.
-        const { data: rosterData, error: rosterError } = await supabase
-          .from('roster')
-          .select('name,code,team')
-        if (rosterError) throw rosterError
-        const rosterByName = new Map<string, { code: string | null; team: string | null }>()
-        ;((rosterData ?? []) as Array<{name:string;code:string|null;team:string|null}>).forEach(person => {
-          const normalizedName = person.name?.trim().replace(/^\*+/, '').toUpperCase()
-          if (normalizedName && !rosterByName.has(normalizedName)) {
-            rosterByName.set(normalizedName, { code: person.code, team: person.team })
-          }
-        })
-
-        const scheduleRows: Array<{tab:string;employee_team:string|null;employee_name:string|null}> = []
-        const pageSize = 1000
-        for (let offset = 0; ; offset += pageSize) {
-          const { data, error } = await supabase
-            .from('schedule_daily_assignments')
-            .select('tab,employee_team,employee_name')
-            .range(offset, offset + pageSize - 1)
-          if (error) throw error
-          const page = (data ?? []) as Array<{tab:string;employee_team:string|null;employee_name:string|null}>
-          scheduleRows.push(...page)
-          if (page.length < pageSize) break
-        }
-
-        const monthPrefix = monthNames[selectedMonth - 1].slice(0, 3).toUpperCase()
-        const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
-        scheduleRows.forEach(row => {
-          const employeeName = row.employee_name?.trim().replace(/^\*+/, '').toUpperCase()
-          const sectionCode = row.employee_team?.trim()
-          const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
-          if (!employeeName || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
-          const day = Number(tabMatch[2])
-          if (!Number.isInteger(day) || day < 1 || day > lastDay) return
-
-          let assignedTeam = sectionCode ? teamByNormalizedCode.get(normalizeTeamCode(sectionCode)) : undefined
-          if (!assignedTeam) {
-            const rosterPerson = rosterByName.get(employeeName)
-            if (!rosterPerson?.code) return
-            assignedTeam = teamByNormalizedCode.get(normalizeTeamCode(rosterPerson.code))
-            if (!assignedTeam) return
-            const rosterGroup = (rosterPerson.team ?? '').toUpperCase()
-            const departmentCode = departmentRows.find(dept => dept.id === assignedTeam?.department_id)?.code.toUpperCase() ?? ''
-            if (departmentCode === 'SLI' && /SLR/.test(rosterGroup)) return
-            if (departmentCode === 'SLR' && !/SLR/.test(rosterGroup)) return
-            if (departmentCode === 'OMT' && !/OMT/.test(rosterGroup)) return
-          }
-          scheduledDateKeys.add(assignedTeam.id + '|' + month + '-' + String(day).padStart(2, '0'))
-        })
-      }
-
-      const scheduledDaysByTeam: Record<string, number> = {}
-      teamRows.forEach(team => {
-        scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(team.id + '|')).length
-      })
-      setScheduledDays(scheduledDaysByTeam)
 
       const { data: quotaRows, error: quotaError } = await supabase
         .from('installation_team_monthly_quotas')
@@ -485,7 +487,7 @@ export default function Tally() {
     } finally {
       setLoading(false)
     }
-  }, [departmentId, importedEnd, importedStart, month, monthEnd, monthStart, weekStart, weekEnd])
+  }, [departmentId, importedEnd, importedStart, month, monthEnd, monthStart])
 
   useEffect(() => {
     void loadBoard()
