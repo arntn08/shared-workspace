@@ -269,7 +269,7 @@ export default function Tally() {
         scheduleRows.forEach(row => {
           const employeeName = row.employee_name?.trim()
           const teamCode = row.employee_team?.trim()
-          const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\\s+(\\d{1,2})$/i)
+          const tabMatch = row.tab?.trim().match(/^([A-Z]{3})\s+(\d{1,2})$/i)
           if (!employeeName || !teamCode || !tabMatch || tabMatch[1].toUpperCase() !== monthPrefix) return
           const day = Number(tabMatch[2])
           const lastDay = new Date(selectedYear, selectedMonth, 0).getDate()
