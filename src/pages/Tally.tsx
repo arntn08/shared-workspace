@@ -169,6 +169,8 @@ export default function Tally() {
   const [selectedQuotaTeamId, setSelectedQuotaTeamId] = useState<string | null>(null)
   const [quotaTargets, setQuotaTargets] = useState<Record<string, number>>({})
   const [scheduledDays, setScheduledDays] = useState<Record<string, number>>({})
+  const [scheduledDayDates, setScheduledDayDates] = useState<Record<string, string[]>>({})
+  const [hoveredScheduledPreview, setHoveredScheduledPreview] = useState<string | null>(null)
   const [quotaDraft, setQuotaDraft] = useState<number>(50)
   const [quotaEditMode, setQuotaEditMode] = useState(false)
   const [savingQuota, setSavingQuota] = useState(false)
@@ -394,7 +396,17 @@ export default function Tally() {
         ;((monthlyTeams ?? []) as Team[]).forEach(team => {
           scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(team.id + '|')).length
         })
-        if (!cancelled) setScheduledDays(scheduledDaysByTeam)
+        const scheduledDatesByTeam: Record<string, string[]> = {}
+        ;((monthlyTeams ?? []) as Team[]).forEach(team => {
+          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
+            .filter(key => key.startsWith(team.id + '|'))
+            .map(key => key.slice(team.id.length + 1))
+            .sort()
+        })
+        if (!cancelled) {
+          setScheduledDays(scheduledDaysByTeam)
+          setScheduledDayDates(scheduledDatesByTeam)
+        }
   
   
       } catch (err) {
@@ -942,11 +954,10 @@ export default function Tally() {
 
   function exportMonthlyQuotaPdf() {
     if (!activeTeams.length) return
-
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true })
     const pageWidth = doc.internal.pageSize.getWidth()
     const pageHeight = doc.internal.pageSize.getHeight()
-    const margin = 12
+    const margin = 10
     const department = departments.find(item => item.id === departmentId)
     const departmentLabel = department?.code ?? 'Department'
     const monthLabel = new Date(`${month}-01T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -964,19 +975,11 @@ export default function Tally() {
       const status = target === 0 ? 'No target' : critical ? 'NTE + Disciplinary Action' : nte ? 'Subject for NTE' : below ? 'Below quota' : 'Quota'
       const statusColor: [number, number, number] = critical || nte ? [185, 28, 28] : below ? [180, 103, 0] : [20, 126, 70]
       const fillColor: [number, number, number] = critical ? [250, 226, 229] : nte ? [252, 235, 237] : below ? [250, 242, 229] : [233, 245, 239]
-      return {
-        team,
-        total,
-        scheduled: scheduledDays[team.id] ?? 0,
-        target,
-        completionRate,
-        shortfall,
-        status,
-        statusColor,
-        fillColor
-      }
+      return { team, total, scheduled: scheduledDays[team.id] ?? 0, target, completionRate, shortfall, status, statusColor, fillColor }
     })
-
+    if (quotaSort === 'high-low') rows.sort((a,b) => b.total - a.total || a.team.code.localeCompare(b.team.code))
+    else if (quotaSort === 'low-high') rows.sort((a,b) => a.total - b.total || a.team.code.localeCompare(b.team.code))
+    else rows.sort((a,b) => a.team.code.localeCompare(b.team.code))
     const atQuota = rows.filter(row => row.total >= row.target).length
     const columns = [
       { label: 'TEAM', width: 78, align: 'left' as const },
@@ -989,94 +992,40 @@ export default function Tally() {
     ]
     const tableWidth = columns.reduce((sum, column) => sum + column.width, 0)
     const tableX = (pageWidth - tableWidth) / 2
-    const drawPageHeader = (pageNumber: number) => {
-      doc.setFillColor(20, 66, 46)
-      doc.rect(0, 0, pageWidth, 25, 'F')
-      doc.setTextColor(255, 255, 255)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(15)
-      doc.text('AHBA DEVELOPMENT', margin, 10)
-      doc.setFontSize(9)
-      doc.setFont('helvetica', 'normal')
-      doc.text('MONTHLY TEAM QUOTA REPORT', margin, 17)
-      doc.setFontSize(8)
-      doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 11, { align: 'right' })
-      doc.text(`Generated: ${generatedLabel}`, pageWidth - margin, 18, { align: 'right' })
-
-      doc.setTextColor(30, 41, 59)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(9)
-      doc.text(`${atQuota} of ${rows.length} active teams at quota`, margin, 33)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(7)
-      doc.setTextColor(90, 100, 110)
-      doc.text(`Shared target per team: ${rows.length ? rows[0].target.toLocaleString() : 0}  |  Team totals are completed installations for the selected month`, margin, 38)
-
-      let x = tableX
-      const headerY = 43
-      doc.setFillColor(232, 239, 248)
-      doc.rect(tableX, headerY, tableWidth, 9, 'F')
-      doc.setDrawColor(205, 216, 229)
-      doc.setLineWidth(.2)
-      columns.forEach(column => {
-        doc.setFont('helvetica', 'bold')
-        doc.setFontSize(6.5)
-        doc.setTextColor(55, 75, 105)
-        const textX = column.align === 'right' ? x + column.width - 2 : x + 2
-        doc.text(column.label, textX, headerY + 5.8, { align: column.align })
-        x += column.width
-      })
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(7)
-      doc.setTextColor(100, 110, 120)
-      doc.text('Status thresholds are monitoring flags, not automatic sanctions.', margin, pageHeight - 8)
-      doc.text(`Page ${pageNumber}`, pageWidth - margin, pageHeight - 8, { align: 'right' })
-      return headerY + 9
-    }
-
-    let pageNumber = 1
-    let y = drawPageHeader(pageNumber)
+    const headerY = 39
+    const tableHeaderHeight = 7
+    const footerY = pageHeight - 5
+    const rowArea = footerY - (headerY + tableHeaderHeight) - 5
+    const rowHeight = Math.min(8, rowArea / Math.max(rows.length, 1))
+    const fontSize = rows.length > 28 ? 5.1 : rows.length > 22 ? 5.7 : 6.4
+    const teamFontSize = Math.max(4.5, fontSize - (rows.length > 22 ? .3 : 0))
+    doc.setFillColor(20, 66, 46); doc.rect(0, 0, pageWidth, 25, 'F')
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('AHBA DEVELOPMENT', margin, 9.5)
+    doc.setFontSize(8); doc.text('MONTHLY TEAM QUOTA REPORT', margin, 16)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7)
+    doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 10, { align: 'right' })
+    doc.text(`Generated: ${generatedLabel}`, pageWidth - margin, 17, { align: 'right' })
+    doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold'); doc.setFontSize(8)
+    doc.text(`${atQuota} of ${rows.length} active teams at quota`, margin, 31)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(90, 100, 110)
+    const sortLabel = quotaSort === 'high-low' ? 'Highest to lowest' : quotaSort === 'low-high' ? 'Lowest to highest' : 'Team code order'
+    doc.text(`Shared target per team: ${rows.length ? rows[0].target.toLocaleString() : 0}  |  Sorted: ${sortLabel}`, margin, 35)
+    let x = tableX; doc.setFillColor(232, 239, 248); doc.rect(tableX, headerY, tableWidth, tableHeaderHeight, 'F')
+    doc.setDrawColor(205, 216, 229); doc.setLineWidth(.15)
+    columns.forEach(column => { doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor(55, 75, 105); doc.text(column.label, column.align === 'right' ? x + column.width - 2 : x + 2, headerY + 4.6, { align: column.align }); x += column.width })
+    let y = headerY + tableHeaderHeight
     rows.forEach(row => {
-      const teamLabel = `${row.team.code} · ${row.team.name}`
-      const teamLines = doc.splitTextToSize(teamLabel, columns[0].width - 4)
-      const statusLines = doc.splitTextToSize(row.status, columns[6].width - 4)
-      const lineCount = Math.max(teamLines.length, statusLines.length, 1)
-      const rowHeight = Math.max(8, lineCount * 3.5 + 3)
-      if (y + rowHeight > pageHeight - 14) {
-        doc.addPage()
-        pageNumber += 1
-        y = drawPageHeader(pageNumber)
-      }
-      doc.setFillColor(...row.fillColor)
-      doc.rect(tableX, y, tableWidth, rowHeight, 'F')
-      doc.setDrawColor(210, 220, 228)
-      doc.line(tableX, y + rowHeight, tableX + tableWidth, y + rowHeight)
-      const values = [
-        teamLines,
-        [row.total.toLocaleString()],
-        [String(row.scheduled)],
-        [row.target.toLocaleString()],
-        [row.completionRate === null ? '—' : `${row.completionRate.toFixed(1)}%`],
-        [row.shortfall.toLocaleString()],
-        statusLines
-      ]
-      let x = tableX
-      values.forEach((value, index) => {
-        const column = columns[index]
-        const textX = column.align === 'right' ? x + column.width - 2 : x + 2
-        if (index === 6) doc.setTextColor(...row.statusColor)
-        else doc.setTextColor(28, 39, 52)
-        doc.setFont('helvetica', index === 0 || index === 6 ? 'bold' : 'normal')
-        doc.setFontSize(7)
-        doc.text(value, textX, y + 4.8, { align: column.align, lineHeightFactor: 1.15 })
-        x += column.width
-      })
+      doc.setFillColor(...row.fillColor); doc.rect(tableX, y, tableWidth, rowHeight, 'F'); doc.setDrawColor(210, 220, 228); doc.line(tableX, y + rowHeight, tableX + tableWidth, y + rowHeight)
+      const values = [[`${row.team.code} · ${row.team.name}`], [row.total.toLocaleString()], [String(row.scheduled)], [row.target.toLocaleString()], [row.completionRate === null ? '—' : `${row.completionRate.toFixed(1)}%`], [row.shortfall.toLocaleString()], [row.status]]
+      let cellX = tableX
+      values.forEach((value, index) => { const column = columns[index]; const textX = column.align === 'right' ? cellX + column.width - 2 : cellX + 2; if (index === 6) doc.setTextColor(...row.statusColor); else doc.setTextColor(28, 39, 52); doc.setFont('helvetica', index === 0 || index === 6 ? 'bold' : 'normal'); doc.setFontSize(index === 0 ? teamFontSize : fontSize); const clipped = doc.splitTextToSize(value[0], column.width - 4)[0] ?? ''; doc.text(clipped, textX, y + rowHeight / 2 + fontSize * .12, { align: column.align }); cellX += column.width })
       y += rowHeight
     })
-
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(100, 110, 120)
+    doc.text('Status thresholds are monitoring flags, not automatic sanctions.', margin, footerY)
+    doc.text('1-page summary · landscape A4', pageWidth - margin, footerY, { align: 'right' })
     doc.save(`AHBA-Monthly-Team-Quota-${departmentLabel}-${month}.pdf`)
   }
-
   async function exportMonthlyExcel(selectedDepartmentId: string) {
     const selectedTeamIds = new Set(teams.filter(team => team.department_id === selectedDepartmentId).map(team => team.id))
     const selectedDepartment = departments.find(item => item.id === selectedDepartmentId)
@@ -1869,7 +1818,19 @@ export default function Tally() {
                       <span style={{display:'block',marginTop:'.3rem',paddingTop:'.3rem',borderTop:'1px solid #e2e8f0',color:'#64748b',fontSize:'.72rem'}}>Click the total for full details</span>
                     </div>}
                   </td>
-                  <td style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{scheduledDays[team.id] ?? 0}</td>
+                  <td tabIndex={0} aria-label={'Scheduled days for ' + team.code}
+                    onMouseEnter={()=>setHoveredScheduledPreview(team.id)}
+                    onMouseLeave={()=>setHoveredScheduledPreview(current=>current===team.id?null:current)}
+                    onFocus={()=>setHoveredScheduledPreview(team.id)}
+                    onBlur={()=>setHoveredScheduledPreview(current=>current===team.id?null:current)}
+                    style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums',position:'relative'}}>
+                    <span style={{textDecoration:'underline',textDecorationStyle:'dotted',textUnderlineOffset:3,cursor:'help'}}>{scheduledDays[team.id] ?? 0}</span>
+                    {hoveredScheduledPreview===team.id && <div role="status" style={{position:'absolute',top:'calc(100% + 2px)',right:0,zIndex:20,width:190,maxWidth:'min(190px,90vw)',boxSizing:'border-box',padding:'.6rem .7rem',borderRadius:9,background:'#fff',color:'#172033',border:'1px solid #cbd5e1',boxShadow:'0 8px 20px rgba(15,23,42,.18)',textAlign:'left',fontSize:'.76rem',lineHeight:1.4,fontWeight:500}}>
+                      <strong style={{display:'block',marginBottom:'.3rem',color:'#172033'}}>{team.code} · Scheduled dates</strong>
+                      {(scheduledDayDates[team.id] ?? []).length ? <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'.2rem'}}>{(scheduledDayDates[team.id] ?? []).map(date=><span key={date} style={{padding:'.12rem .2rem',borderRadius:5,background:'#eef3f7',textAlign:'center'}}>{new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>)}</div> : <span>No scheduled dates found for this month.</span>}
+                      <div style={{marginTop:'.35rem',paddingTop:'.3rem',borderTop:'1px solid #e2e8f0',color:'#64748b'}}>Total: {scheduledDays[team.id] ?? 0} scheduled days</div>
+                    </div>}
+                  </td>
                   <td style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{target.toLocaleString()}</td>
                   <td style={{textAlign:'right',padding:'.65rem',fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{completionRate===null?'—':`${completionRate.toFixed(1)}%`}</td>
                   <td style={{textAlign:'right',padding:'.65rem',fontVariantNumeric:'tabular-nums'}}>{shortfall}</td>
