@@ -385,6 +385,121 @@ export default function HrTeamSchedule() {
       @media(max-width:520px){.hr-schedule-page .schedule-hero-actions{display:grid;grid-template-columns:1fr 1fr}.hr-schedule-page .schedule-sync-pill{grid-column:1/-1;justify-content:center}.hr-schedule-page .schedule-refresh,.hr-schedule-page .schedule-save-primary{width:100%;min-height:44px}.hr-schedule-page .schedule-grid{grid-template-columns:1fr}.hr-schedule-page .schedule-editor-panel{grid-template-columns:1fr}.hr-schedule-page .schedule-pool-list{max-height:280px}}
       @media(max-width:760px){.schedule-editor-panel{grid-template-columns:1fr}}
     `}
+
+      /* AHBA Dispatch Command Center — liquid glass visual layer */
+      .hr-schedule-page {
+        --dispatch-ink:#183329;
+        --dispatch-muted:#718579;
+        --dispatch-green:#24563f;
+        --dispatch-mint:#b9dfc8;
+        --dispatch-glass:rgba(255,255,255,.68);
+        --dispatch-line:rgba(73,119,91,.18);
+        position:relative;
+        isolation:isolate;
+        color:var(--dispatch-ink);
+      }
+      .hr-schedule-page:before {
+        content:"";position:absolute;z-index:-1;inset:-18px -12px auto;height:440px;pointer-events:none;
+        background:
+          radial-gradient(ellipse at 12% 18%,rgba(130,190,151,.22),transparent 42%),
+          radial-gradient(ellipse at 86% 10%,rgba(189,220,197,.32),transparent 38%),
+          radial-gradient(ellipse at 52% 90%,rgba(226,237,221,.48),transparent 48%);
+        filter:blur(24px);animation:ahba-liquid-drift 18s ease-in-out infinite alternate;
+      }
+      .hr-schedule-page .schedule-hero {
+        position:relative;isolation:isolate;overflow:hidden;
+        border:1px solid rgba(255,255,255,.72)!important;border-radius:27px!important;
+        background:linear-gradient(118deg,rgba(250,253,248,.91),rgba(235,245,235,.76) 52%,rgba(220,237,225,.88))!important;
+        box-shadow:0 22px 55px rgba(31,75,49,.11),inset 0 1px 0 rgba(255,255,255,.9)!important;
+        backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25);
+      }
+      .hr-schedule-page .schedule-hero:before {
+        content:"";position:absolute;z-index:-1;inset:-55% -20%;pointer-events:none;
+        background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 48%,transparent 61%);
+        transform:translateX(-42%) rotate(-8deg);animation:ahba-glass-sheen 12s ease-in-out infinite;
+      }
+      .hr-schedule-page .schedule-hero h1{color:#173c2b!important;letter-spacing:-.06em!important}
+      .hr-schedule-page .schedule-hero p{color:#61796a!important}
+      .hr-schedule-page .schedule-kicker{color:#387452!important}
+      .hr-schedule-page .schedule-overview-strip,
+      .hr-schedule-page .schedule-tools,
+      .hr-schedule-page .schedule-column,
+      .hr-schedule-page .schedule-pool {
+        border:1px solid var(--dispatch-line)!important;border-radius:20px!important;
+        background:var(--dispatch-glass)!important;
+        box-shadow:0 12px 32px rgba(31,75,49,.065),inset 0 1px 0 rgba(255,255,255,.82)!important;
+        backdrop-filter:blur(18px) saturate(1.18);-webkit-backdrop-filter:blur(18px) saturate(1.18);
+      }
+      .hr-schedule-page .schedule-stat-icon{background:linear-gradient(145deg,#e6f3e9,#cfe7d5)!important;color:#2d6847!important}
+      .hr-schedule-page .schedule-stat strong{color:#214b34!important}
+      .hr-schedule-page .schedule-stat div span,.hr-schedule-page .schedule-stat-note{color:#718579!important}
+      .hr-schedule-page .schedule-column{transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease,border-color .32s ease!important}
+      .hr-schedule-page .schedule-column:hover{transform:translateY(-3px);box-shadow:0 20px 42px rgba(31,75,49,.11),inset 0 1px 0 rgba(255,255,255,.9)!important;border-color:rgba(66,130,87,.3)!important}
+      .hr-schedule-page .schedule-column-head h2{color:#244b35!important}
+      .hr-schedule-page .schedule-count{background:linear-gradient(145deg,#e6f3e9,#cce6d3)!important;border:1px solid #c5dfcc!important;color:#286244!important}
+      .hr-schedule-page .schedule-person{
+        position:relative;overflow:hidden;border:1px solid rgba(91,145,107,.18)!important;border-radius:16px!important;
+        background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(241,249,242,.76) 65%,rgba(229,243,232,.78))!important;
+        color:#284936!important;box-shadow:0 4px 14px rgba(35,81,51,.045)!important;
+        transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease!important;
+      }
+      .hr-schedule-page .schedule-person:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.62) 48%,transparent 72%);transform:translateX(-110%);transition:opacity .2s ease}
+      .hr-schedule-page .schedule-person:hover{transform:translateY(-2px) scale(1.006)!important;box-shadow:0 12px 25px rgba(35,81,51,.10)!important;border-color:rgba(68,133,88,.36)!important}
+      .hr-schedule-page .schedule-person:hover:after{opacity:1;animation:ahba-card-ripple 1.15s ease}
+      .hr-schedule-page .schedule-person-name{color:#285c3d!important}
+      .hr-schedule-page .schedule-person-avatar{background:linear-gradient(145deg,#e2f1e5,#c5e2ce)!important;color:#285f3e!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+      .hr-schedule-page .schedule-chip{border:1px solid rgba(88,142,102,.16)!important;background:rgba(232,244,234,.82)!important;color:#526e5a!important}
+      .hr-schedule-page .schedule-chip-label{color:#39744d!important}
+      .hr-schedule-page .schedule-employee-slot{
+        border:1px solid rgba(68,126,83,.24)!important;border-radius:12px!important;
+        background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(230,244,233,.82))!important;
+        color:#244c34!important;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease,background .24s ease!important;
+      }
+      .hr-schedule-page .schedule-employee-slot[draggable="true"]{cursor:grab}
+      .hr-schedule-page .schedule-employee-slot[draggable="true"]:active{cursor:grabbing;transform:scale(.985)}
+      .hr-schedule-page .schedule-employee-slot.is-empty{border:1.5px dashed rgba(57,123,76,.42)!important;background:rgba(232,245,234,.48)!important;color:#64806c!important}
+      .hr-schedule-page .schedule-employee-slot:hover{transform:translateY(-2px);border-color:#68a47a!important;box-shadow:0 7px 17px rgba(43,103,62,.1)!important}
+      .hr-schedule-page .schedule-employee-slot span{color:#5d8969!important}
+      .hr-schedule-page .schedule-pool h3,.hr-schedule-page .schedule-review h3{color:#244b35!important}
+      .hr-schedule-page .schedule-pool-list button{border:1px solid rgba(74,131,89,.2)!important;border-radius:11px!important;background:rgba(255,255,255,.74)!important;color:#315b40!important;transition:transform .2s ease,background .2s ease,box-shadow .2s ease!important}
+      .hr-schedule-page .schedule-pool-list button:hover{transform:translateY(-2px);background:#edf7ef!important;box-shadow:0 7px 16px rgba(40,94,55,.09)}
+      .hr-schedule-page .schedule-save-primary,.hr-schedule-page .schedule-refresh{
+        border:1px solid #285f40!important;border-radius:13px!important;
+        background:linear-gradient(135deg,#397b53,#24583c 70%,#1c4931)!important;color:#fff!important;
+        box-shadow:0 9px 22px rgba(35,91,54,.2),inset 0 1px 0 rgba(255,255,255,.2)!important;
+        transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,filter .24s ease!important;
+      }
+      .hr-schedule-page .schedule-save-primary:hover:not(:disabled),.hr-schedule-page .schedule-refresh:hover:not(:disabled){transform:translateY(-2px)!important;filter:brightness(1.06);box-shadow:0 13px 27px rgba(35,91,54,.27)!important}
+      .hr-schedule-page .schedule-sync-pill{border-color:rgba(64,128,81,.2)!important;background:rgba(255,255,255,.74)!important;color:#315f40!important;backdrop-filter:blur(12px)}
+      .hr-schedule-page .schedule-sync-pill i{background:#3d9a60!important;box-shadow:0 0 0 4px rgba(61,154,96,.13),0 0 14px rgba(61,154,96,.25)!important}
+      .hr-schedule-page .schedule-review-item{border-color:rgba(74,131,89,.2)!important;background:rgba(244,250,245,.8)!important;border-radius:11px!important}
+      .hr-schedule-page .schedule-review-actions button{border-radius:11px!important;transition:transform .2s ease,box-shadow .2s ease!important}
+      .hr-schedule-page .schedule-review-actions button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 15px rgba(30,75,45,.1)}
+      .hr-schedule-page .schedule-sync-notice{padding:.7rem .9rem;border:1px solid rgba(61,154,96,.2);border-radius:13px;background:rgba(233,246,236,.8);color:#2f7048!important;animation:ahba-soft-arrive .42s ease both}
+      .hr-schedule-page .schedule-tools input,.hr-schedule-page .schedule-tools select,.hr-schedule-page .schedule-pool input{
+        border:1px solid rgba(74,131,89,.2)!important;border-radius:12px!important;background:rgba(255,255,255,.76)!important;color:#244b35!important;
+        transition:border-color .2s ease,box-shadow .2s ease,background .2s ease!important;
+      }
+      .hr-schedule-page .schedule-tools input:focus,.hr-schedule-page .schedule-tools select:focus,.hr-schedule-page .schedule-pool input:focus{border-color:#6ca67a!important;box-shadow:0 0 0 4px rgba(87,153,104,.12)!important;outline:none}
+      .hr-schedule-modal-backdrop{background:rgba(10,28,18,.48)!important;backdrop-filter:blur(16px)!important}
+      .hr-schedule-modal{border:1px solid rgba(255,255,255,.7)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(250,253,249,.96),rgba(231,243,233,.94))!important;color:#244b35!important;box-shadow:0 28px 90px rgba(11,40,22,.28)!important;animation:ahba-soft-arrive .3s cubic-bezier(.2,.8,.2,1) both}
+      .hr-schedule-modal h2,.hr-schedule-modal-line strong{color:#214b34!important}
+      .hr-schedule-modal-line{border-color:rgba(74,131,89,.18)!important;background:rgba(255,255,255,.62)!important;border-radius:13px!important}
+      .hr-schedule-modal-line span{color:#668471!important}
+      .hr-schedule-modal-close{border-radius:12px!important;background:#e7f2e9!important;color:#315f40!important;border-color:#cfe2d3!important}
+      @keyframes ahba-liquid-drift{0%{transform:translate3d(-1%,0,0) scale(1)}100%{transform:translate3d(1.5%,1.5%,0) scale(1.04)}}
+      @keyframes ahba-glass-sheen{0%,18%{transform:translateX(-55%) rotate(-8deg);opacity:0}35%{opacity:.7}62%,100%{transform:translateX(55%) rotate(-8deg);opacity:0}}
+      @keyframes ahba-card-ripple{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+      @keyframes ahba-soft-arrive{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+      @media(prefers-reduced-motion:reduce){
+        .hr-schedule-page:before,.hr-schedule-page .schedule-hero:before,.hr-schedule-page .schedule-person:hover:after{animation:none!important}
+        .hr-schedule-page *,.hr-schedule-modal{transition:none!important;animation:none!important}
+      }
+      @media(max-width:760px){
+        .hr-schedule-page .schedule-hero,.hr-schedule-page .schedule-overview-strip,.hr-schedule-page .schedule-tools,.hr-schedule-page .schedule-column,.hr-schedule-page .schedule-pool{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+        .hr-schedule-page .schedule-column:hover{transform:none}
+      }
+
 </style>
     <div className={`hr-schedule-page${isHr ? ' hr-schedule-hr' : ''}`}>
     <div className="schedule-hero"><div className="schedule-hero-copy"><div className="schedule-kicker"><span className="schedule-kicker-mark">✦</span> PEOPLE OPERATIONS <span className="schedule-kicker-divider">/</span> PLANNING</div><h1>Team Scheduling Board</h1><p>Drag and drop to adjust team assignments. Saved changes sync directly with Google Sheets.</p></div><div className="schedule-hero-actions"><span className={`schedule-sync-pill${error?' is-error':''}`}><i/>{busy?'Connecting to Google Sheets':error?'Google Sheets connection issue':fileId?'Google Sheets connected':'No sheet selected'}</span><button className="schedule-refresh" onClick={()=>fileId&&(!pendingMoves.length||window.confirm('Discard unsaved schedule changes?'))&&void load(fileId,tab)} disabled={busy}><span className={busy ? 'schedule-refresh-icon is-spinning' : 'schedule-refresh-icon'}>↻</span>{busy ? 'Refreshing' : 'Refresh'}</button>{canEdit&&<button type="button" className="schedule-save-primary" onClick={()=>void saveScheduleChanges()} disabled={!pendingMoves.length||saving}>{saving?'Saving…':`✓ Save Changes${pendingMoves.length?` (${pendingMoves.length})`:''}`}</button>}</div></div>
