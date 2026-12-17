@@ -1720,6 +1720,68 @@ export default function Tally() {
             min-width: 175px;
           }
         }
+
+        /* AHBA compact tally: fit the operational board into one desktop viewport. */
+        @media (min-width: 761px) and (min-height: 650px) {
+          .tally-page {
+            height: calc(100dvh - 154px);
+            min-height: 490px;
+            max-height: calc(100dvh - 154px);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow: hidden;
+          }
+          .tally-page .page-head { flex: 0 0 auto; margin: 0; align-items: center; }
+          .tally-page .page-head h1 { font-size: 1.45rem; line-height: 1.1; }
+          .tally-page .page-head p { font-size: .72rem; }
+          .tally-page .page-head .btn { min-height: 30px; padding: 5px 9px; font-size: .72rem; }
+          .tally-page .tally-subtabs { flex: 0 0 auto; margin: 0 !important; }
+          .tally-page .tally-subtabs .btn { min-height: 27px; padding: 4px 9px; font-size: .7rem; }
+          .tally-page .tally-live-summary { display: none; }
+          .tally-page .tally-control-panel { flex: 0 0 auto; padding: 7px 10px !important; margin: 0 !important; }
+          .tally-page .tally-control-layout { grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: center; }
+          .tally-page .tally-view-tabs { gap: 5px; }
+          .tally-page .tally-view-tabs .btn { min-height: 29px; padding: 4px 9px; font-size: .72rem; }
+          .tally-page .tally-toolbar { grid-template-columns: minmax(170px,1fr) minmax(210px,1fr); gap: 8px; }
+          .tally-page .tally-toolbar label { font-size: .68rem; margin: 0 0 3px; }
+          .tally-page .tally-toolbar select { min-height: 29px; height: 29px; padding: 4px 8px; font-size: .72rem; }
+          .tally-page .tally-toolbar > div > div { gap: 4px !important; }
+          .tally-page .tally-toolbar > div .btn { min-height: 28px; padding: 3px 8px; }
+          .tally-page .tally-control-panel > .tally-note { display: none; }
+          .tally-page .tally-department-summary { flex: 0 0 auto; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin: 0; }
+          .tally-page .tally-department-summary-card { min-height: 0; padding: 6px 10px !important; border-radius: 9px; }
+          .tally-page .tally-department-summary-card > .tally-summary-number { font-size: 1.18rem; line-height: 1.05; margin: 2px 0 0; }
+          .tally-page .tally-department-summary-card > .muted { font-size: .66rem !important; }
+          .tally-page .tally-weekly-board { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 8px 10px !important; margin: 0; overflow: hidden; }
+          .tally-page .tally-edit-banner { flex: 0 0 auto; margin: 0 0 6px !important; padding: 0 0 6px !important; border-radius: 0; background: transparent; color: var(--text); box-shadow: none; border-bottom: 1px solid var(--tally-border); }
+          .tally-page .tally-edit-banner h2 { font-size: .92rem; color: var(--text); }
+          .tally-page .tally-edit-banner p { margin: 2px 0 0; color: var(--muted); font-size: .66rem; }
+          .tally-page .tally-edit-banner .btn { min-height: 27px; padding: 4px 9px; font-size: .7rem; border-color: var(--tally-border); }
+          .tally-page .tally-edit-banner .btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+          .tally-page .tally-edit-banner .btn:not(.primary) { background: var(--card); color: var(--text); }
+          .tally-page .tally-scroll.tally-desktop-table { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; overflow: auto; border-radius: 8px; }
+          .tally-page .tally-table { width: 100%; min-width: 0; font-size: .72rem; }
+          .tally-page .tally-table thead th { height: 30px; min-width: 0; padding: 3px 5px; font-size: .68rem; }
+          .tally-page .tally-table thead th:first-child,
+          .tally-page .tally-table tbody th:first-child { min-width: 126px; width: 126px; padding: 3px 8px; font-size: .68rem; }
+          .tally-page .tally-table thead th:nth-last-child(-n+2) { min-width: 58px; width: 58px; }
+          .tally-page .tally-table td { min-width: 0; height: 20px; padding: 1px 3px; font-size: .68rem; }
+          .tally-page .tally-table td strong { font-size: .7rem !important; min-width: 0 !important; min-height: 0 !important; padding: 2px 4px; border-radius: 5px !important; }
+          .tally-page .tally-table input { width: 48px !important; min-height: 19px !important; height: 19px; padding: 0 2px; font-size: .68rem !important; border-radius: 4px !important; }
+          .tally-page .tally-table tbody tr.tally-total-installed-row th,
+          .tally-page .tally-table tbody tr.tally-total-installed-row td { bottom: 20px; }
+          .tally-page .tally-table tbody tr.tally-teams-present-row th,
+          .tally-page .tally-table tbody tr.tally-teams-present-row td { bottom: 0; }
+          .tally-page .tally-weekly-board > .tally-note { display: none; }
+          .tally-page > .card:not(.tally-weekly-board):has(.tally-month-title h2) { display: none; }
+          .tally-page .tally-summary-card { box-shadow: none; }
+          .tally-page .notice { flex: 0 0 auto; margin: 0; padding: 5px 8px; font-size: .72rem; }
+        }
+        @media (max-width: 760px), (max-height: 649px) {
+          .tally-page { height: auto; max-height: none; min-height: 0; overflow: visible; }
+          .tally-page .tally-weekly-board { overflow: visible; }
+        }
       `}</style>
 
       <div className="page-head">
@@ -2183,7 +2245,7 @@ export default function Tally() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card tally-weekly-board">
         <div className="tally-edit-banner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
             <h2>
