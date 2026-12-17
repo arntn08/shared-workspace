@@ -197,8 +197,7 @@ export default function Tally() {
   const monthEnd = monthDates[monthDates.length - 1]
   // Calendar weeks are Monday–Sunday. At month boundaries, show only
   // dates belonging to the selected month so MTD never crosses months.
-  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]
-  const weekStart = selectedWeek.start
+  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]  const weekStart = selectedWeek.start
   const weekEnd = selectedWeek.end
   const dates = useMemo(
     () => Array.from({ length: selectedWeek.dayCount }, (_, index) => addDays(weekStart, index)),
@@ -397,8 +396,7 @@ export default function Tally() {
         })
         const scheduledDatesByTeam: Record<string, string[]> = {}
         ;((monthlyTeams ?? []) as Team[]).forEach(team => {          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
-            .filter(key => key.startsWith(team.id + '|'))
-            .map(key => key.slice(team.id.length + 1))
+            .filter(key => key.startsWith(team.id + '|'))            .map(key => key.slice(team.id.length + 1))
             .sort()
         })
         if (!cancelled) {
@@ -597,8 +595,7 @@ export default function Tally() {
   }
   function parseExcelDate(value: unknown): string | null {
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
-      return formatDate(value)
-    }
+      return formatDate(value)    }
 
     if (typeof value === 'number' && Number.isFinite(value)) {
       const parsed = XLSX.SSF.parse_date_code(value)
@@ -797,7 +794,6 @@ export default function Tally() {
     } finally {      setImporting(false)
     }
   }
-
   // Count each WO ID once, regardless of duplicate imports.
   const uniqueImportedLoads = useMemo(() => {
     const seen = new Set<string>()
@@ -997,8 +993,7 @@ export default function Tally() {
     doc.setFillColor(20, 66, 46); doc.rect(0, 0, pageWidth, 25, 'F')
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('AHBA DEVELOPMENT', margin, 9.5)
     doc.setFontSize(8); doc.text('MONTHLY TEAM QUOTA REPORT', margin, 16)
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7)
-    doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 10, { align: 'right' })
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7)    doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 10, { align: 'right' })
     doc.text(`Generated: ${generatedLabel}`, pageWidth - margin, 17, { align: 'right' })
     doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold'); doc.setFontSize(8)
     doc.text(`${atQuota} of ${rows.length} active teams at quota`, margin, 31)
@@ -1197,8 +1192,7 @@ export default function Tally() {
     const monthlyTotalRow = monthlyLastRow + 1
     monthly.getCell(monthlyTotalRow, 1).value = 'TOTAL INSTALLED'
     monthly.mergeCells(monthlyTotalRow, 1, monthlyTotalRow, 3)
-    for (let col = firstDayColumn; col <= totalColumn; col += 1) {
-      const letter = colLetter(col)
+    for (let col = firstDayColumn; col <= totalColumn; col += 1) {      const letter = colLetter(col)
       const value = exportTeams.reduce((sum, team) => {
         if (col <= lastDayColumn) {
           const date = monthDatesLocal[col - firstDayColumn]
@@ -1342,7 +1336,7 @@ export default function Tally() {
     rows.push(['TEAMS PRESENT', ...dates.map(date => activeTeams.filter(team => getCount(team.id, date) > 0).length),
       activeTeams.filter(team => dates.some(date => date >= weekStart && date <= reportDate && getCount(team.id, date) > 0)).length,
       activeTeams.filter(team => monthDates.some(date => date >= monthStart && date <= reportDate && getCount(team.id, date) > 0)).length])
-    const csv = rows.map(row => row.map(escapeCsv).join('\\r\\n'))
+    const csv = rows.map(row => row.map(escapeCsv).join(',')).join('\\r\\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const anchor = document.createElement('a')
     anchor.href = url
@@ -1397,7 +1391,6 @@ export default function Tally() {
           min-width: 100%;
           font-size: 1rem;
         }
-
         .tally-page .tally-table th,
         .tally-page .tally-table td {
           border-bottom: 1px solid var(--tally-border);
@@ -1597,8 +1590,7 @@ export default function Tally() {
           cursor: pointer;
           padding: .6rem .65rem;
           display: grid;
-          grid-template-columns: minmax(0,1fr) auto;
-          gap: .4rem;
+          grid-template-columns: minmax(0,1fr) auto;          gap: .4rem;
           align-items: center;
         }
         .tally-page .tally-mobile-team summary::-webkit-details-marker { display:none; }
@@ -1797,8 +1789,7 @@ export default function Tally() {
           {quotaEditMode && <div style={{display:'flex',alignItems:'center',gap:'.75rem',flexWrap:'wrap',padding:'.85rem',marginTop:'.8rem',border:'1px solid var(--border)',borderRadius:12,background:'var(--surface, var(--card))'}}>
             <label htmlFor="overall-team-quota" style={{fontWeight:800}}>Monthly target per team</label>
             <input id="overall-team-quota" aria-label="Overall monthly quota per team" type="number" min="0" step="1" inputMode="numeric" value={quotaDraft} onChange={e=>setQuotaDraft(e.target.value===''?0:Number(e.target.value))} style={{width:110,minHeight:40,textAlign:'right',border:'1px solid var(--border)',borderRadius:8,padding:'.4rem',background:'var(--card)',color:'var(--text)',fontWeight:800}} />
-            <span className="muted" style={{fontSize:'.82rem'}}>This single value will replace the target for all {activeTeams.length} active teams in this department for {month}.</span>
-          </div>}
+            <span className="muted" style={{fontSize:'.82rem'}}>This single value will replace the target for all {activeTeams.length} active teams in this department for {month}.</span>          </div>}
           <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:'.55rem',marginTop:'.85rem',flexWrap:'wrap'}}>
             <label htmlFor="monthly-quota-sort" className="muted" style={{fontSize:'.82rem',fontWeight:700}}>Sort by team total</label>
             <select id="monthly-quota-sort" aria-label="Sort monthly quota teams by total" value={quotaSort} onChange={e=>setQuotaSort(e.target.value as 'high-low' | 'low-high')} style={{minHeight:38,border:'1px solid var(--border)',borderRadius:8,padding:'.35rem .65rem',background:'var(--card)',color:'var(--text)'}}>
@@ -1997,8 +1988,7 @@ export default function Tally() {
             <button
               type="button"
               role="tab"
-              aria-selected={tallyView === 'total-loads'}
-              className={tallyView === 'total-loads' ? 'btn primary' : 'btn'}
+              aria-selected={tallyView === 'total-loads'}              className={tallyView === 'total-loads' ? 'btn primary' : 'btn'}
               onClick={() => setTallyView('total-loads')}
             >
               Total Loads
@@ -2197,8 +2187,7 @@ export default function Tally() {
         {loading ? (
           <p className="muted">Loading weekly board…</p>
         ) : activeTeams.length === 0 ? (
-          <div className="empty">
-            No active teams in this department. Add teams in Team Settings first.
+          <div className="empty">            No active teams in this department. Add teams in Team Settings first.
           </div>
         ) : (
           <div className="tally-scroll tally-desktop-table" role="region" aria-label="Weekly team tally table" tabIndex={0}>
