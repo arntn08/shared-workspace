@@ -197,8 +197,7 @@ export default function Tally() {
   const monthEnd = monthDates[monthDates.length - 1]
   // Calendar weeks are Monday–Sunday. At month boundaries, show only
   // dates belonging to the selected month so MTD never crosses months.
-  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]  const weekStart = selectedWeek.start
-  const weekEnd = selectedWeek.end
+  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]  const weekStart = selectedWeek.start  const weekEnd = selectedWeek.end
   const dates = useMemo(
     () => Array.from({ length: selectedWeek.dayCount }, (_, index) => addDays(weekStart, index)),
     [selectedWeek.dayCount, weekStart]
@@ -397,8 +396,7 @@ export default function Tally() {
         const scheduledDatesByTeam: Record<string, string[]> = {}
         ;((monthlyTeams ?? []) as Team[]).forEach(team => {          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
             .filter(key => key.startsWith(team.id + '|'))            .map(key => key.slice(team.id.length + 1))
-            .sort()
-        })
+            .sort()        })
         if (!cancelled) {
           setScheduledDays(scheduledDaysByTeam)
           setScheduledDayDates(scheduledDatesByTeam)
@@ -597,8 +595,7 @@ export default function Tally() {
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
       return formatDate(value)    }
 
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      const parsed = XLSX.SSF.parse_date_code(value)
+    if (typeof value === 'number' && Number.isFinite(value)) {      const parsed = XLSX.SSF.parse_date_code(value)
       if (parsed) {
         return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`
       }
@@ -797,8 +794,7 @@ export default function Tally() {
   // Count each WO ID once, regardless of duplicate imports.
   const uniqueImportedLoads = useMemo(() => {
     const seen = new Set<string>()
-    return importedLoads.filter(row => {
-      const woId = String(row.wo_id ?? '').trim().toUpperCase()
+    return importedLoads.filter(row => {      const woId = String(row.wo_id ?? '').trim().toUpperCase()
       if (!woId || seen.has(woId)) return false
       seen.add(woId)
       return true
@@ -997,8 +993,7 @@ export default function Tally() {
     doc.text(`Generated: ${generatedLabel}`, pageWidth - margin, 17, { align: 'right' })
     doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold'); doc.setFontSize(8)
     doc.text(`${atQuota} of ${rows.length} active teams at quota`, margin, 31)
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(90, 100, 110)
-    const sortLabel = quotaSort === 'high-low' ? 'Highest to lowest' : quotaSort === 'low-high' ? 'Lowest to highest' : 'Team code order'
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(90, 100, 110)    const sortLabel = quotaSort === 'high-low' ? 'Highest to lowest' : quotaSort === 'low-high' ? 'Lowest to highest' : 'Team code order'
     doc.text(`Shared target per team: ${rows.length ? rows[0].target.toLocaleString() : 0}  |  Sorted: ${sortLabel}`, margin, 35)
     let x = tableX; doc.setFillColor(232, 239, 248); doc.rect(tableX, headerY, tableWidth, tableHeaderHeight, 'F')
     doc.setDrawColor(205, 216, 229); doc.setLineWidth(.15)
@@ -1197,8 +1192,7 @@ export default function Tally() {
         if (col <= lastDayColumn) {
           const date = monthDatesLocal[col - firstDayColumn]
           return sum + monthOrders.filter(item => item.team_id === team.id && item.work_date === date && String(item.status).trim().toUpperCase() === 'COMPLETED').length
-        }
-        const status = col === completedColumn ? 'COMPLETED' : col === incompleteColumn ? 'INCOMPLETE' : col === canceledColumn ? 'CANCELED' : ''
+        }        const status = col === completedColumn ? 'COMPLETED' : col === incompleteColumn ? 'INCOMPLETE' : col === canceledColumn ? 'CANCELED' : ''
         return sum + (status ? monthOrders.filter(item => item.team_id === team.id && String(item.status).trim().toUpperCase() === status).length : monthOrders.filter(item => item.team_id === team.id).length)
       }, 0)
       monthly.getCell(monthlyTotalRow, col).value = { formula: `SUM(${letter}${teamRowStart}:${letter}${monthlyLastRow})`, result: value }
@@ -1336,7 +1330,7 @@ export default function Tally() {
     rows.push(['TEAMS PRESENT', ...dates.map(date => activeTeams.filter(team => getCount(team.id, date) > 0).length),
       activeTeams.filter(team => dates.some(date => date >= weekStart && date <= reportDate && getCount(team.id, date) > 0)).length,
       activeTeams.filter(team => monthDates.some(date => date >= monthStart && date <= reportDate && getCount(team.id, date) > 0)).length])
-    const csv = rows.map(row => row.map(escapeCsv).join(',')).join('\\r\\n')
+    const csv = rows.map(row => row.map(escapeCsv).join(',')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const anchor = document.createElement('a')
     anchor.href = url
@@ -1397,8 +1391,7 @@ export default function Tally() {
           border-right: 1px solid rgba(140, 110, 65, 0.12);
         }
 
-        .tally-page .tally-table thead th {
-          position: sticky;
+        .tally-page .tally-table thead th {          position: sticky;
           top: 0;
           z-index: 3;
           min-width: 84px;
@@ -1597,8 +1590,7 @@ export default function Tally() {
         .tally-page .tally-mobile-team-name { font-size: .82rem; font-weight: 800; overflow-wrap:anywhere; line-height:1.2; }
         .tally-page .tally-mobile-totals { display:flex; gap:.3rem; }
         .tally-page .tally-mobile-total { min-width: 42px; text-align:center; border-radius:8px; background:var(--tally-soft); padding:.28rem .35rem; }
-        .tally-page .tally-mobile-total strong { display:block; color:var(--tally-accent); font-size:.92rem; line-height:1.15; }
-        .tally-page .tally-mobile-total small { font-size:.6rem; }
+        .tally-page .tally-mobile-total strong { display:block; color:var(--tally-accent); font-size:.92rem; line-height:1.15; }        .tally-page .tally-mobile-total small { font-size:.6rem; }
         .tally-page .tally-mobile-days { padding: 0 .5rem .5rem; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.3rem; }
         .tally-page .tally-mobile-day {
           display:flex;
@@ -1797,8 +1789,7 @@ export default function Tally() {
               <option value="high-low">Highest to lowest</option>
               <option value="low-high">Lowest to highest</option>
             </select>
-          </div>
-          <div style={{overflowX:'auto',marginTop:'.5rem'}}>
+          </div>          <div style={{overflowX:'auto',marginTop:'.5rem'}}>
             <table style={{width:'100%',borderCollapse:'collapse',fontSize:'.9rem'}}>
               <thead><tr>
                 <th style={{textAlign:'left',padding:'.55rem'}}>Team</th>
@@ -1997,8 +1988,7 @@ export default function Tally() {
 
           <div className="tally-toolbar">
             <label>
-              Department
-              <select
+              Department              <select
                 value={departmentId}
                 onChange={event => setDepartmentId(event.target.value)}
               >
@@ -2197,8 +2187,7 @@ export default function Tally() {
                   <th>Team</th>
                   {dates.map(date => (
                     <th key={date}>
-                      <span style={{ display: 'block', fontSize: '0.75rem', opacity: 0.8 }}>
-                        {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })}
+                      <span style={{ display: 'block', fontSize: '0.75rem', opacity: 0.8 }}>                        {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })}
                       </span>
                       {Number(date.slice(8))}
                     </th>
