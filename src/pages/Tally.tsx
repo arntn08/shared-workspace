@@ -1770,9 +1770,9 @@ export default function Tally() {
           .tally-page .tally-table thead th:first-child,
           .tally-page .tally-table tbody th:first-child { min-width: 126px; width: 126px; padding: 3px 8px; font-size: .68rem; }
           .tally-page .tally-table thead th:nth-last-child(-n+2) { min-width: 58px; width: 58px; }
-          .tally-page .tally-table td { min-width: 0; height: 20px; padding: 1px 3px; font-size: .68rem; }
+          .tally-page .tally-table td { min-width: 0; height: 16px; padding: 0 3px; font-size: .66rem; }
           .tally-page .tally-table td strong { font-size: .7rem !important; min-width: 0 !important; min-height: 0 !important; padding: 2px 4px; border-radius: 5px !important; }
-          .tally-page .tally-table input { width: 48px !important; min-height: 19px !important; height: 19px; padding: 0 2px; font-size: .68rem !important; border-radius: 4px !important; }
+          .tally-page .tally-table input { width: 48px !important; min-height: 16px !important; height: 16px; padding: 0 2px; font-size: .65rem !important; border-radius: 4px !important; }
           .tally-page .tally-table tbody tr.tally-total-installed-row th,
           .tally-page .tally-table tbody tr.tally-total-installed-row td { bottom: 20px; }
           .tally-page .tally-table tbody tr.tally-teams-present-row th,
