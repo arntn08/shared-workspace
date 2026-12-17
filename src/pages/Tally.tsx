@@ -197,7 +197,11 @@ export default function Tally() {
   const monthEnd = monthDates[monthDates.length - 1]
   // Calendar weeks are Monday–Sunday. At month boundaries, show only
   // dates belonging to the selected month so MTD never crosses months.
-  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]  const weekStart = selectedWeek.start  const weekEnd = selectedWeek.end  const dates = useMemo(
+  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])
+  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]
+  const weekStart = selectedWeek.start
+  const weekEnd = selectedWeek.end
+  const dates = useMemo(
     () => Array.from({ length: selectedWeek.dayCount }, (_, index) => addDays(weekStart, index)),
     [selectedWeek.dayCount, weekStart]
   )
@@ -393,10 +397,14 @@ export default function Tally() {
           scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(team.id + '|')).length
         })
         const scheduledDatesByTeam: Record<string, string[]> = {}
-        ;((monthlyTeams ?? []) as Team[]).forEach(team => {          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
-            .filter(key => key.startsWith(team.id + '|'))            .map(key => key.slice(team.id.length + 1))
-            .sort()        })
-        if (!cancelled) {          setScheduledDays(scheduledDaysByTeam)
+        ;((monthlyTeams ?? []) as Team[]).forEach(team => {
+          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
+            .filter(key => key.startsWith(team.id + '|'))
+            .map(key => key.slice(team.id.length + 1))
+            .sort()
+        })
+        if (!cancelled) {
+          setScheduledDays(scheduledDaysByTeam)
           setScheduledDayDates(scheduledDatesByTeam)
         }
   
@@ -591,11 +599,14 @@ export default function Tally() {
   }
   function parseExcelDate(value: unknown): string | null {
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
-      return formatDate(value)    }
+      return formatDate(value)
+    }
 
-    if (typeof value === 'number' && Number.isFinite(value)) {      const parsed = XLSX.SSF.parse_date_code(value)
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const parsed = XLSX.SSF.parse_date_code(value)
       if (parsed) {
-        return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`      }
+        return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`
+      }
     }
 
     const raw = String(value ?? '').trim()
@@ -785,16 +796,20 @@ export default function Tally() {
       await loadBoard()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not import completed installations.')
-    } finally {      setImporting(false)
+    } finally {
+      setImporting(false)
     }
   }
+
   // Count each WO ID once, regardless of duplicate imports.
   const uniqueImportedLoads = useMemo(() => {
     const seen = new Set<string>()
-    return importedLoads.filter(row => {      const woId = String(row.wo_id ?? '').trim().toUpperCase()
+    return importedLoads.filter(row => {
+      const woId = String(row.wo_id ?? '').trim().toUpperCase()
       if (!woId || seen.has(woId)) return false
       seen.add(woId)
-      return true    })
+      return true
+    })
   }, [importedLoads])
 
   const departmentTeamIds = useMemo(
@@ -981,19 +996,23 @@ export default function Tally() {
     const footerY = pageHeight - 5
     const rowArea = footerY - (headerY + tableHeaderHeight) - 5
     const rowHeight = Math.min(8, rowArea / Math.max(rows.length, 1))
-    const fontSize = rows.length > 28 ? 5.1 : rows.length > 22 ? 5.7 : 6.4    const teamFontSize = Math.max(4.5, fontSize - (rows.length > 22 ? .3 : 0))
+    const fontSize = rows.length > 28 ? 5.1 : rows.length > 22 ? 5.7 : 6.4
+    const teamFontSize = Math.max(4.5, fontSize - (rows.length > 22 ? .3 : 0))
     doc.setFillColor(20, 66, 46); doc.rect(0, 0, pageWidth, 25, 'F')
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('AHBA DEVELOPMENT', margin, 9.5)
     doc.setFontSize(8); doc.text('MONTHLY TEAM QUOTA REPORT', margin, 16)
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7)    doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 10, { align: 'right' })
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7)
+    doc.text(`${departmentLabel}  |  ${monthLabel}`, pageWidth - margin, 10, { align: 'right' })
     doc.text(`Generated: ${generatedLabel}`, pageWidth - margin, 17, { align: 'right' })
     doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold'); doc.setFontSize(8)
     doc.text(`${atQuota} of ${rows.length} active teams at quota`, margin, 31)
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(90, 100, 110)    const sortLabel = quotaSort === 'high-low' ? 'Highest to lowest' : quotaSort === 'low-high' ? 'Lowest to highest' : 'Team code order'
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(90, 100, 110)
+    const sortLabel = quotaSort === 'high-low' ? 'Highest to lowest' : quotaSort === 'low-high' ? 'Lowest to highest' : 'Team code order'
     doc.text(`Shared target per team: ${rows.length ? rows[0].target.toLocaleString() : 0}  |  Sorted: ${sortLabel}`, margin, 35)
     let x = tableX; doc.setFillColor(232, 239, 248); doc.rect(tableX, headerY, tableWidth, tableHeaderHeight, 'F')
     doc.setDrawColor(205, 216, 229); doc.setLineWidth(.15)
-    columns.forEach(column => { doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor(55, 75, 105); doc.text(column.label, column.align === 'right' ? x + column.width - 2 : x + 2, headerY + 4.6, { align: column.align }); x += column.width })    let y = headerY + tableHeaderHeight
+    columns.forEach(column => { doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor(55, 75, 105); doc.text(column.label, column.align === 'right' ? x + column.width - 2 : x + 2, headerY + 4.6, { align: column.align }); x += column.width })
+    let y = headerY + tableHeaderHeight
     rows.forEach(row => {
       doc.setFillColor(...row.fillColor); doc.rect(tableX, y, tableWidth, rowHeight, 'F'); doc.setDrawColor(210, 220, 228); doc.line(tableX, y + rowHeight, tableX + tableWidth, y + rowHeight)
       const values = [[`${row.team.code} · ${row.team.name}`], [row.total.toLocaleString()], [String(row.scheduled)], [row.target.toLocaleString()], [row.completionRate === null ? '—' : `${row.completionRate.toFixed(1)}%`], [row.shortfall.toLocaleString()], [row.status]]
@@ -1177,22 +1196,26 @@ export default function Tally() {
       row.getCell(completedColumn).value = { formula: `SUM(D${rowNumber}:${lastDailyLetter}${rowNumber})`, result: completed }
       row.getCell(incompleteColumn).value = { formula: `COUNTIFS(${recordRange}!$B:$B,$A${rowNumber},${recordRange}!$C:$C,$B${rowNumber},${recordRange}!$E:$E,"INCOMPLETE")`, result: incomplete }
       row.getCell(canceledColumn).value = { formula: `COUNTIFS(${recordRange}!$B:$B,$A${rowNumber},${recordRange}!$C:$C,$B${rowNumber},${recordRange}!$E:$E,"CANCELED")`, result: canceled }
-      row.getCell(totalColumn).value = { formula: `${completedLetter}${rowNumber}+${incompleteLetter}${rowNumber}+${canceledLetter}${rowNumber}`, result: completed + incomplete + canceled }    })
+      row.getCell(totalColumn).value = { formula: `${completedLetter}${rowNumber}+${incompleteLetter}${rowNumber}+${canceledLetter}${rowNumber}`, result: completed + incomplete + canceled }
+    })
     const monthlyLastRow = Math.max(5, teamRowStart + exportTeams.length - 1)
     const monthlyTotalRow = monthlyLastRow + 1
     monthly.getCell(monthlyTotalRow, 1).value = 'TOTAL INSTALLED'
     monthly.mergeCells(monthlyTotalRow, 1, monthlyTotalRow, 3)
-    for (let col = firstDayColumn; col <= totalColumn; col += 1) {      const letter = colLetter(col)
+    for (let col = firstDayColumn; col <= totalColumn; col += 1) {
+      const letter = colLetter(col)
       const value = exportTeams.reduce((sum, team) => {
         if (col <= lastDayColumn) {
           const date = monthDatesLocal[col - firstDayColumn]
           return sum + monthOrders.filter(item => item.team_id === team.id && item.work_date === date && String(item.status).trim().toUpperCase() === 'COMPLETED').length
-        }        const status = col === completedColumn ? 'COMPLETED' : col === incompleteColumn ? 'INCOMPLETE' : col === canceledColumn ? 'CANCELED' : ''
+        }
+        const status = col === completedColumn ? 'COMPLETED' : col === incompleteColumn ? 'INCOMPLETE' : col === canceledColumn ? 'CANCELED' : ''
         return sum + (status ? monthOrders.filter(item => item.team_id === team.id && String(item.status).trim().toUpperCase() === status).length : monthOrders.filter(item => item.team_id === team.id).length)
       }, 0)
       monthly.getCell(monthlyTotalRow, col).value = { formula: `SUM(${letter}${teamRowStart}:${letter}${monthlyLastRow})`, result: value }
     }
-    for (let col = 1; col <= totalColumn; col += 1) {      const cell = monthly.getCell(monthlyTotalRow, col)
+    for (let col = 1; col <= totalColumn; col += 1) {
+      const cell = monthly.getCell(monthlyTotalRow, col)
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: greenDark } }
       cell.font = { name: 'Aptos', size: 9, bold: true, color: { argb: white } }
       cell.alignment = { vertical: 'middle', horizontal: col <= 3 ? 'left' : 'center' }
@@ -1206,9 +1229,7 @@ export default function Tally() {
       const present = new Set(monthOrders
         .filter(item => item.work_date === date && String(item.status).trim().toUpperCase() === 'COMPLETED' && item.team_id)
         .map(item => item.team_id))
-      const cell = monthly.getCell(monthlyPresentRow, firstDayColumn + dayIndex)
-      cell.value = present.size
-      cell.numFmt = '0'
+      monthly.getCell(monthlyPresentRow, firstDayColumn + dayIndex).value = present.size
     }
     for (let col = 1; col <= totalColumn; col += 1) {
       const cell = monthly.getCell(monthlyPresentRow, col)
@@ -1379,21 +1400,25 @@ export default function Tally() {
           min-width: 100%;
           font-size: 1rem;
         }
+
         .tally-page .tally-table th,
         .tally-page .tally-table td {
           border-bottom: 1px solid var(--tally-border);
           border-right: 1px solid rgba(140, 110, 65, 0.12);
         }
 
-        .tally-page .tally-table thead th {          position: sticky;
+        .tally-page .tally-table thead th {
+          position: sticky;
           top: 0;
           z-index: 3;
           min-width: 84px;
           height: 60px;
           padding: 1rem 0.75rem;
-          background: var(--tally-soft);          color: var(--text, #30291e);
+          background: var(--tally-soft);
+          color: var(--text, #30291e);
           text-align: center;
-          font-size: 1.05rem;          font-weight: 800;
+          font-size: 1.05rem;
+          font-weight: 800;
           white-space: nowrap;
         }
 
@@ -1453,6 +1478,10 @@ export default function Tally() {
         .tally-page .tally-table tbody tr.tally-teams-present-row th {
           left: 0; z-index: 4;
         }
+        .tally-page .tally-mobile-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: .5rem; margin-top: .7rem; }
+        .tally-page .tally-mobile-summary-day { display:flex; flex-direction:column; gap:.2rem; border:1px solid var(--tally-border); border-radius:10px; background:var(--tally-soft); padding:.65rem; font-size:.78rem; }
+        .tally-page .tally-mobile-summary-day strong { color:#145332; }
+        .tally-page .tally-mobile-summary-day small { color:#244c80; }
 
         .tally-page .tally-table td {
           min-width: 84px;
@@ -1576,21 +1605,24 @@ export default function Tally() {
           cursor: pointer;
           padding: .6rem .65rem;
           display: grid;
-          grid-template-columns: minmax(0,1fr) auto;          gap: .4rem;
+          grid-template-columns: minmax(0,1fr) auto;
+          gap: .4rem;
           align-items: center;
         }
         .tally-page .tally-mobile-team summary::-webkit-details-marker { display:none; }
         .tally-page .tally-mobile-team-name { font-size: .82rem; font-weight: 800; overflow-wrap:anywhere; line-height:1.2; }
         .tally-page .tally-mobile-totals { display:flex; gap:.3rem; }
         .tally-page .tally-mobile-total { min-width: 42px; text-align:center; border-radius:8px; background:var(--tally-soft); padding:.28rem .35rem; }
-        .tally-page .tally-mobile-total strong { display:block; color:var(--tally-accent); font-size:.92rem; line-height:1.15; }        .tally-page .tally-mobile-total small { font-size:.6rem; }
+        .tally-page .tally-mobile-total strong { display:block; color:var(--tally-accent); font-size:.92rem; line-height:1.15; }
+        .tally-page .tally-mobile-total small { font-size:.6rem; }
         .tally-page .tally-mobile-days { padding: 0 .5rem .5rem; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.3rem; }
         .tally-page .tally-mobile-day {
           display:flex;
           flex-direction:column;
           justify-content:center;
           align-items:center;
-          gap:.12rem;          min-width:0;
+          gap:.12rem;
+          min-width:0;
           border-radius:8px;
           background:var(--tally-soft);
           padding:.3rem .15rem;
@@ -1605,7 +1637,8 @@ export default function Tally() {
             align-items:start;
           }
           .tally-page .tally-desktop-table { display:none; }
-          .tally-page .tally-edit-banner {          display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+          .tally-page .tally-edit-banner {
+          display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
           margin:-.85rem -1rem 1rem;padding:1.25rem 1.4rem;border-radius:16px 16px 12px 12px;
           color:#f3fff7;background:linear-gradient(115deg,#123f2b,#176b43 58%,#218653);
           box-shadow:0 10px 24px rgba(13,74,43,.18);
@@ -1773,7 +1806,8 @@ export default function Tally() {
           {quotaEditMode && <div style={{display:'flex',alignItems:'center',gap:'.75rem',flexWrap:'wrap',padding:'.85rem',marginTop:'.8rem',border:'1px solid var(--border)',borderRadius:12,background:'var(--surface, var(--card))'}}>
             <label htmlFor="overall-team-quota" style={{fontWeight:800}}>Monthly target per team</label>
             <input id="overall-team-quota" aria-label="Overall monthly quota per team" type="number" min="0" step="1" inputMode="numeric" value={quotaDraft} onChange={e=>setQuotaDraft(e.target.value===''?0:Number(e.target.value))} style={{width:110,minHeight:40,textAlign:'right',border:'1px solid var(--border)',borderRadius:8,padding:'.4rem',background:'var(--card)',color:'var(--text)',fontWeight:800}} />
-            <span className="muted" style={{fontSize:'.82rem'}}>This single value will replace the target for all {activeTeams.length} active teams in this department for {month}.</span>          </div>}
+            <span className="muted" style={{fontSize:'.82rem'}}>This single value will replace the target for all {activeTeams.length} active teams in this department for {month}.</span>
+          </div>}
           <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:'.55rem',marginTop:'.85rem',flexWrap:'wrap'}}>
             <label htmlFor="monthly-quota-sort" className="muted" style={{fontSize:'.82rem',fontWeight:700}}>Sort by team total</label>
             <select id="monthly-quota-sort" aria-label="Sort monthly quota teams by total" value={quotaSort} onChange={e=>setQuotaSort(e.target.value as 'high-low' | 'low-high')} style={{minHeight:38,border:'1px solid var(--border)',borderRadius:8,padding:'.35rem .65rem',background:'var(--card)',color:'var(--text)'}}>
@@ -1781,7 +1815,8 @@ export default function Tally() {
               <option value="high-low">Highest to lowest</option>
               <option value="low-high">Lowest to highest</option>
             </select>
-          </div>          <div style={{overflowX:'auto',marginTop:'.5rem'}}>
+          </div>
+          <div style={{overflowX:'auto',marginTop:'.5rem'}}>
             <table style={{width:'100%',borderCollapse:'collapse',fontSize:'.9rem'}}>
               <thead><tr>
                 <th style={{textAlign:'left',padding:'.55rem'}}>Team</th>
@@ -1789,7 +1824,8 @@ export default function Tally() {
                 <th style={{textAlign:'right',padding:'.55rem'}}>Scheduled Days</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Target</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Completion rate</th>
-                <th style={{textAlign:'right',padding:'.55rem'}}>Shortfall</th>                <th style={{textAlign:'left',padding:'.55rem'}}>Status</th>
+                <th style={{textAlign:'right',padding:'.55rem'}}>Shortfall</th>
+                <th style={{textAlign:'left',padding:'.55rem'}}>Status</th>
               </tr></thead>
               <tbody>{(quotaSort ? [...activeTeams].sort((a,b)=>quotaSort==='high-low'?getMTD(b.id)-getMTD(a.id):getMTD(a.id)-getMTD(b.id)) : activeTeams).map(team=>{
                 const total=getMTD(team.id)
@@ -1801,7 +1837,8 @@ export default function Tally() {
                 const critical=target>0 && total<=target*.4
                 const nte=target>0 && total<=target*.6
                 const below=total<target
-                return <tr key={team.id} style={{background:critical?'rgba(220,38,38,.16)':nte?'rgba(220,38,38,.10)':below?'rgba(217,119,6,.08)':'rgba(22,163,74,.07)',borderTop:'1px solid var(--border)'}}>                  <th scope="row" style={{textAlign:'left',padding:'.65rem',fontWeight:800}}>{team.code} · {team.name}</th>
+                return <tr key={team.id} style={{background:critical?'rgba(220,38,38,.16)':nte?'rgba(220,38,38,.10)':below?'rgba(217,119,6,.08)':'rgba(22,163,74,.07)',borderTop:'1px solid var(--border)'}}>
+                  <th scope="row" style={{textAlign:'left',padding:'.65rem',fontWeight:800}}>{team.code} · {team.name}</th>
                   <td style={{textAlign:'right',padding:'.65rem',fontWeight:900,fontVariantNumeric:'tabular-nums',position:'relative'}}>
                     <button type="button"
                       onMouseEnter={()=>setHoveredQuotaPreview(team.id)}
@@ -1970,7 +2007,8 @@ export default function Tally() {
             <button
               type="button"
               role="tab"
-              aria-selected={tallyView === 'total-loads'}              className={tallyView === 'total-loads' ? 'btn primary' : 'btn'}
+              aria-selected={tallyView === 'total-loads'}
+              className={tallyView === 'total-loads' ? 'btn primary' : 'btn'}
               onClick={() => setTallyView('total-loads')}
             >
               Total Loads
@@ -1979,7 +2017,8 @@ export default function Tally() {
 
           <div className="tally-toolbar">
             <label>
-              Department              <select
+              Department
+              <select
                 value={departmentId}
                 onChange={event => setDepartmentId(event.target.value)}
               >
@@ -1988,7 +2027,8 @@ export default function Tally() {
                   .sort((a, b) =>
                     a.code === 'SLI'
                       ? -1
-                      : b.code === 'SLI'                        ? 1
+                      : b.code === 'SLI'
+                        ? 1
                         : a.code.localeCompare(b.code)
                   )
                   .map(department => (
@@ -1998,6 +2038,7 @@ export default function Tally() {
                   ))}
               </select>
             </label>
+
             <div>
               <label style={{ display: 'block', marginBottom: '0.4rem' }}>
                 Reporting week
@@ -2167,7 +2208,8 @@ export default function Tally() {
         {loading ? (
           <p className="muted">Loading weekly board…</p>
         ) : activeTeams.length === 0 ? (
-          <div className="empty">            No active teams in this department. Add teams in Team Settings first.
+          <div className="empty">
+            No active teams in this department. Add teams in Team Settings first.
           </div>
         ) : (
           <div className="tally-scroll tally-desktop-table" role="region" aria-label="Weekly team tally table" tabIndex={0}>
@@ -2177,7 +2219,8 @@ export default function Tally() {
                   <th>Team</th>
                   {dates.map(date => (
                     <th key={date}>
-                      <span style={{ display: 'block', fontSize: '0.75rem', opacity: 0.8 }}>                        {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })}
+                      <span style={{ display: 'block', fontSize: '0.75rem', opacity: 0.8 }}>
+                        {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' })}
                       </span>
                       {Number(date.slice(8))}
                     </th>
@@ -2187,13 +2230,15 @@ export default function Tally() {
                 </tr>
               </thead>
 
-              <tbody>                {activeTeams.map((team, teamIndex) => (
+              <tbody>
+                {activeTeams.map((team, teamIndex) => (
                   <tr key={team.id}>
                     <th scope="row">{team.code}</th>
 
                     {dates.map(date => {
                       const key = `${team.id}|${date}`
-                      return <td key={date}>                        {editMode ? <input
+                      return <td key={date}>
+                        {editMode ? <input
                           aria-label={`${team.code} ${date} count`}
                           type="number"
                           min="0"
