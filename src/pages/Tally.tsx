@@ -1779,12 +1779,52 @@ export default function Tally() {
           .tally-page .tally-table tbody tr.tally-teams-present-row td { bottom: 0; }
           .tally-page .tally-weekly-board > .tally-note { display: none; }
           .tally-page.tally-can-edit > .card:not(.tally-weekly-board):has(.tally-month-title h2) { display: none; }
+          .tally-page .tally-workspace-layout {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 188px;
+            grid-template-rows: minmax(0, 1fr);
+            gap: 8px;
+            align-items: stretch;
+          }
+          .tally-page .tally-workspace-layout > .tally-department-summary {
+            grid-column: 2;
+            grid-row: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin: 0;
+            min-width: 0;
+            align-self: start;
+          }
+          .tally-page .tally-workspace-layout > .tally-weekly-board {
+            grid-column: 1;
+            grid-row: 1;
+            min-width: 0;
+            height: 100%;
+          }
+          .tally-page .tally-department-summary-card {
+            padding: 11px 12px !important;
+            min-height: 76px;
+            border-radius: 10px;
+            background: linear-gradient(145deg,var(--tally-card),var(--tally-soft));
+          }
+          .tally-page .tally-department-summary-card > .tally-summary-number {
+            font-size: 1.55rem;
+            line-height: 1.1;
+            margin: 5px 0 2px;
+          }
+          .tally-page .tally-department-summary-card > .muted { font-size: .7rem !important; }
           .tally-page .tally-summary-card { box-shadow: none; }
           .tally-page .notice { flex: 0 0 auto; margin: 0; padding: 5px 8px; font-size: .72rem; }
         }
         @media (max-width: 760px), (max-height: 649px) {
           .tally-page { height: auto; max-height: none; min-height: 0; overflow: visible; }
           .tally-page .tally-weekly-board { overflow: visible; }
+          .tally-page .tally-workspace-layout { display: flex; flex-direction: column; flex: initial; min-height: 0; }
+          .tally-page .tally-workspace-layout > .tally-department-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+          .tally-page .tally-workspace-layout > .tally-weekly-board { height: auto; }
         }
       `}</style>
 
@@ -2217,6 +2257,7 @@ export default function Tally() {
 
       {tallyView === 'wtd-mtd' && (
       <>
+      <div className="tally-workspace-layout">
       <div className="tally-summary tally-department-summary">
         <div className="tally-summary-card tally-department-summary-card">
           <div className="muted">Department WTD</div>
@@ -2413,6 +2454,7 @@ export default function Tally() {
           from the previous or following month. Totals are
           calculated from unique imported work orders marked COMPLETED. Incomplete and canceled work orders are shown only in Total Loads.
         </p>
+      </div>
       </div>
       <div className="card">
         <div className="tally-month-title">
