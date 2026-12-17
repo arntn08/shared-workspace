@@ -197,8 +197,7 @@ export default function Tally() {
   const monthEnd = monthDates[monthDates.length - 1]
   // Calendar weeks are Monday–Sunday. At month boundaries, show only
   // dates belonging to the selected month so MTD never crosses months.
-  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]  const weekStart = selectedWeek.start  const weekEnd = selectedWeek.end
-  const dates = useMemo(
+  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]  const weekStart = selectedWeek.start  const weekEnd = selectedWeek.end  const dates = useMemo(
     () => Array.from({ length: selectedWeek.dayCount }, (_, index) => addDays(weekStart, index)),
     [selectedWeek.dayCount, weekStart]
   )
@@ -397,8 +396,7 @@ export default function Tally() {
         ;((monthlyTeams ?? []) as Team[]).forEach(team => {          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
             .filter(key => key.startsWith(team.id + '|'))            .map(key => key.slice(team.id.length + 1))
             .sort()        })
-        if (!cancelled) {
-          setScheduledDays(scheduledDaysByTeam)
+        if (!cancelled) {          setScheduledDays(scheduledDaysByTeam)
           setScheduledDayDates(scheduledDatesByTeam)
         }
   
@@ -597,8 +595,7 @@ export default function Tally() {
 
     if (typeof value === 'number' && Number.isFinite(value)) {      const parsed = XLSX.SSF.parse_date_code(value)
       if (parsed) {
-        return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`
-      }
+        return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`      }
     }
 
     const raw = String(value ?? '').trim()
@@ -797,8 +794,7 @@ export default function Tally() {
     return importedLoads.filter(row => {      const woId = String(row.wo_id ?? '').trim().toUpperCase()
       if (!woId || seen.has(woId)) return false
       seen.add(woId)
-      return true
-    })
+      return true    })
   }, [importedLoads])
 
   const departmentTeamIds = useMemo(
@@ -997,8 +993,7 @@ export default function Tally() {
     doc.text(`Shared target per team: ${rows.length ? rows[0].target.toLocaleString() : 0}  |  Sorted: ${sortLabel}`, margin, 35)
     let x = tableX; doc.setFillColor(232, 239, 248); doc.rect(tableX, headerY, tableWidth, tableHeaderHeight, 'F')
     doc.setDrawColor(205, 216, 229); doc.setLineWidth(.15)
-    columns.forEach(column => { doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor(55, 75, 105); doc.text(column.label, column.align === 'right' ? x + column.width - 2 : x + 2, headerY + 4.6, { align: column.align }); x += column.width })
-    let y = headerY + tableHeaderHeight
+    columns.forEach(column => { doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor(55, 75, 105); doc.text(column.label, column.align === 'right' ? x + column.width - 2 : x + 2, headerY + 4.6, { align: column.align }); x += column.width })    let y = headerY + tableHeaderHeight
     rows.forEach(row => {
       doc.setFillColor(...row.fillColor); doc.rect(tableX, y, tableWidth, rowHeight, 'F'); doc.setDrawColor(210, 220, 228); doc.line(tableX, y + rowHeight, tableX + tableWidth, y + rowHeight)
       const values = [[`${row.team.code} · ${row.team.name}`], [row.total.toLocaleString()], [String(row.scheduled)], [row.target.toLocaleString()], [row.completionRate === null ? '—' : `${row.completionRate.toFixed(1)}%`], [row.shortfall.toLocaleString()], [row.status]]
@@ -1197,8 +1192,7 @@ export default function Tally() {
       }, 0)
       monthly.getCell(monthlyTotalRow, col).value = { formula: `SUM(${letter}${teamRowStart}:${letter}${monthlyLastRow})`, result: value }
     }
-    for (let col = 1; col <= totalColumn; col += 1) {
-      const cell = monthly.getCell(monthlyTotalRow, col)
+    for (let col = 1; col <= totalColumn; col += 1) {      const cell = monthly.getCell(monthlyTotalRow, col)
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: greenDark } }
       cell.font = { name: 'Aptos', size: 9, bold: true, color: { argb: white } }
       cell.alignment = { vertical: 'middle', horizontal: col <= 3 ? 'left' : 'center' }
@@ -1397,8 +1391,7 @@ export default function Tally() {
           min-width: 84px;
           height: 60px;
           padding: 1rem 0.75rem;
-          background: var(--tally-soft);
-          color: var(--text, #30291e);
+          background: var(--tally-soft);          color: var(--text, #30291e);
           text-align: center;
           font-size: 1.05rem;          font-weight: 800;
           white-space: nowrap;
@@ -1597,8 +1590,7 @@ export default function Tally() {
           flex-direction:column;
           justify-content:center;
           align-items:center;
-          gap:.12rem;
-          min-width:0;
+          gap:.12rem;          min-width:0;
           border-radius:8px;
           background:var(--tally-soft);
           padding:.3rem .15rem;
@@ -1797,8 +1789,7 @@ export default function Tally() {
                 <th style={{textAlign:'right',padding:'.55rem'}}>Scheduled Days</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Target</th>
                 <th style={{textAlign:'right',padding:'.55rem'}}>Completion rate</th>
-                <th style={{textAlign:'right',padding:'.55rem'}}>Shortfall</th>
-                <th style={{textAlign:'left',padding:'.55rem'}}>Status</th>
+                <th style={{textAlign:'right',padding:'.55rem'}}>Shortfall</th>                <th style={{textAlign:'left',padding:'.55rem'}}>Status</th>
               </tr></thead>
               <tbody>{(quotaSort ? [...activeTeams].sort((a,b)=>quotaSort==='high-low'?getMTD(b.id)-getMTD(a.id):getMTD(a.id)-getMTD(b.id)) : activeTeams).map(team=>{
                 const total=getMTD(team.id)
@@ -1997,8 +1988,7 @@ export default function Tally() {
                   .sort((a, b) =>
                     a.code === 'SLI'
                       ? -1
-                      : b.code === 'SLI'
-                        ? 1
+                      : b.code === 'SLI'                        ? 1
                         : a.code.localeCompare(b.code)
                   )
                   .map(department => (
@@ -2197,8 +2187,7 @@ export default function Tally() {
                 </tr>
               </thead>
 
-              <tbody>
-                {activeTeams.map((team, teamIndex) => (
+              <tbody>                {activeTeams.map((team, teamIndex) => (
                   <tr key={team.id}>
                     <th scope="row">{team.code}</th>
 
@@ -2295,6 +2284,15 @@ export default function Tally() {
                 </div>}
               </details>
             ))}
+            <div className="tally-mobile-summary" aria-label="Daily installation totals">
+              {dates.map((date, index) => (
+                <div className="tally-mobile-summary-day" key={date}>
+                  <span>{new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                  <strong>{departmentDailyTotals[index].toLocaleString()} installed</strong>
+                  <small>{activeTeams.filter(team => getCount(team.id, date) > 0).length} teams present</small>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
