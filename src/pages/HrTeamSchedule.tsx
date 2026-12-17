@@ -384,7 +384,7 @@ export default function HrTeamSchedule() {
       @media(max-width:760px){.hr-schedule-page .schedule-hero{flex-direction:column}.hr-schedule-page .schedule-hero-actions{max-width:none;width:100%;justify-content:flex-start}.hr-schedule-page .schedule-refresh{font-size:.72rem;width:auto;height:auto;flex:0 0 auto}.hr-schedule-page .schedule-save-primary{flex:1 1 auto}.hr-schedule-page .schedule-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}}
       @media(max-width:520px){.hr-schedule-page .schedule-hero-actions{display:grid;grid-template-columns:1fr 1fr}.hr-schedule-page .schedule-sync-pill{grid-column:1/-1;justify-content:center}.hr-schedule-page .schedule-refresh,.hr-schedule-page .schedule-save-primary{width:100%;min-height:44px}.hr-schedule-page .schedule-grid{grid-template-columns:1fr}.hr-schedule-page .schedule-editor-panel{grid-template-columns:1fr}.hr-schedule-page .schedule-pool-list{max-height:280px}}
       @media(max-width:760px){.schedule-editor-panel{grid-template-columns:1fr}}
-    `}
+
 
       /* AHBA Dispatch Command Center — liquid glass visual layer */
       .hr-schedule-page {
@@ -499,8 +499,7 @@ export default function HrTeamSchedule() {
         .hr-schedule-page .schedule-hero,.hr-schedule-page .schedule-overview-strip,.hr-schedule-page .schedule-tools,.hr-schedule-page .schedule-column,.hr-schedule-page .schedule-pool{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
         .hr-schedule-page .schedule-column:hover{transform:none}
       }
-
-</style>
+    `}</style>
     <div className={`hr-schedule-page${isHr ? ' hr-schedule-hr' : ''}`}>
     <div className="schedule-hero"><div className="schedule-hero-copy"><div className="schedule-kicker"><span className="schedule-kicker-mark">✦</span> PEOPLE OPERATIONS <span className="schedule-kicker-divider">/</span> PLANNING</div><h1>Team Scheduling Board</h1><p>Drag and drop to adjust team assignments. Saved changes sync directly with Google Sheets.</p></div><div className="schedule-hero-actions"><span className={`schedule-sync-pill${error?' is-error':''}`}><i/>{busy?'Connecting to Google Sheets':error?'Google Sheets connection issue':fileId?'Google Sheets connected':'No sheet selected'}</span><button className="schedule-refresh" onClick={()=>fileId&&(!pendingMoves.length||window.confirm('Discard unsaved schedule changes?'))&&void load(fileId,tab)} disabled={busy}><span className={busy ? 'schedule-refresh-icon is-spinning' : 'schedule-refresh-icon'}>↻</span>{busy ? 'Refreshing' : 'Refresh'}</button>{canEdit&&<button type="button" className="schedule-save-primary" onClick={()=>void saveScheduleChanges()} disabled={!pendingMoves.length||saving}>{saving?'Saving…':`✓ Save Changes${pendingMoves.length?` (${pendingMoves.length})`:''}`}</button>}</div></div>
     <div className="schedule-overview-strip"><div className="schedule-stat"><span className="schedule-stat-icon">▤</span><div><strong>{count}</strong><span>Schedule entries</span></div></div><div className="schedule-stat-divider"/><div className="schedule-stat"><span className="schedule-stat-icon">▦</span><div><strong>{visible.length}</strong><span>Visible sections</span></div></div><div className="schedule-stat-note">Shared team planning <span>•</span> Updated from workspace files</div></div>
@@ -544,3 +543,5 @@ export default function HrTeamSchedule() {
     {selectedRow&&<div className={`hr-schedule-modal-backdrop${isHr ? ' hr-schedule-modal-hr' : ' hr-schedule-modal-blue'}`} onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedRow(null)}}><section className="hr-schedule-modal" role="dialog" aria-modal="true" aria-labelledby="hr-schedule-modal-title" onKeyDown={e=>{if(e.key==='Escape')setSelectedRow(null)}}><div className="hr-schedule-modal-head"><div><div className="schedule-kicker">Schedule details</div><h2 id="hr-schedule-modal-title">{selectedRow.section}</h2></div><button type="button" className="hr-schedule-modal-close" onClick={()=>setSelectedRow(null)} aria-label="Close schedule details">×</button></div><div className="hr-schedule-modal-lines">{selectedRow.cells.map((value,i)=>value.trim()?<div className="hr-schedule-modal-line" key={i}><span>{selectedRow.headers[i]||'Detail '+(i+1)}</span><strong>{value}</strong></div>:null)}</div></section></div>}
   </>
 }
+
+
