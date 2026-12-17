@@ -197,8 +197,7 @@ export default function Tally() {
   const monthEnd = monthDates[monthDates.length - 1]
   // Calendar weeks are Monday–Sunday. At month boundaries, show only
   // dates belonging to the selected month so MTD never crosses months.
-  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])
-  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]
+  const monthWeekRanges = useMemo(() => getMonthWeekRanges(month), [month])  const selectedWeek = monthWeekRanges[Math.min(Math.max(weekOffset, 0), monthWeekRanges.length - 1)]
   const weekStart = selectedWeek.start
   const weekEnd = selectedWeek.end
   const dates = useMemo(
@@ -397,8 +396,7 @@ export default function Tally() {
           scheduledDaysByTeam[team.id] = [...scheduledDateKeys].filter(key => key.startsWith(team.id + '|')).length
         })
         const scheduledDatesByTeam: Record<string, string[]> = {}
-        ;((monthlyTeams ?? []) as Team[]).forEach(team => {
-          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
+        ;((monthlyTeams ?? []) as Team[]).forEach(team => {          scheduledDatesByTeam[team.id] = [...scheduledDateKeys]
             .filter(key => key.startsWith(team.id + '|'))
             .map(key => key.slice(team.id.length + 1))
             .sort()
@@ -597,7 +595,6 @@ export default function Tally() {
   function normalizeHeader(value: unknown) {
     return String(value ?? '').trim().toUpperCase().replace(/\s+/g, ' ')
   }
-
   function parseExcelDate(value: unknown): string | null {
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
       return formatDate(value)
@@ -797,8 +794,7 @@ export default function Tally() {
       await loadBoard()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not import completed installations.')
-    } finally {
-      setImporting(false)
+    } finally {      setImporting(false)
     }
   }
 
@@ -997,8 +993,7 @@ export default function Tally() {
     const footerY = pageHeight - 5
     const rowArea = footerY - (headerY + tableHeaderHeight) - 5
     const rowHeight = Math.min(8, rowArea / Math.max(rows.length, 1))
-    const fontSize = rows.length > 28 ? 5.1 : rows.length > 22 ? 5.7 : 6.4
-    const teamFontSize = Math.max(4.5, fontSize - (rows.length > 22 ? .3 : 0))
+    const fontSize = rows.length > 28 ? 5.1 : rows.length > 22 ? 5.7 : 6.4    const teamFontSize = Math.max(4.5, fontSize - (rows.length > 22 ? .3 : 0))
     doc.setFillColor(20, 66, 46); doc.rect(0, 0, pageWidth, 25, 'F')
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('AHBA DEVELOPMENT', margin, 9.5)
     doc.setFontSize(8); doc.text('MONTHLY TEAM QUOTA REPORT', margin, 16)
@@ -1197,11 +1192,10 @@ export default function Tally() {
       row.getCell(completedColumn).value = { formula: `SUM(D${rowNumber}:${lastDailyLetter}${rowNumber})`, result: completed }
       row.getCell(incompleteColumn).value = { formula: `COUNTIFS(${recordRange}!$B:$B,$A${rowNumber},${recordRange}!$C:$C,$B${rowNumber},${recordRange}!$E:$E,"INCOMPLETE")`, result: incomplete }
       row.getCell(canceledColumn).value = { formula: `COUNTIFS(${recordRange}!$B:$B,$A${rowNumber},${recordRange}!$C:$C,$B${rowNumber},${recordRange}!$E:$E,"CANCELED")`, result: canceled }
-      row.getCell(totalColumn).value = { formula: `${completedLetter}${rowNumber}+${incompleteLetter}${rowNumber}+${canceledLetter}${rowNumber}`, result: completed + incomplete + canceled }
-    })
+      row.getCell(totalColumn).value = { formula: `${completedLetter}${rowNumber}+${incompleteLetter}${rowNumber}+${canceledLetter}${rowNumber}`, result: completed + incomplete + canceled }    })
     const monthlyLastRow = Math.max(5, teamRowStart + exportTeams.length - 1)
     const monthlyTotalRow = monthlyLastRow + 1
-    monthly.getCell(monthlyTotalRow, 1).value = 'DEPARTMENT TOTAL'
+    monthly.getCell(monthlyTotalRow, 1).value = 'TOTAL INSTALLED'
     monthly.mergeCells(monthlyTotalRow, 1, monthlyTotalRow, 3)
     for (let col = firstDayColumn; col <= totalColumn; col += 1) {
       const letter = colLetter(col)
@@ -1222,6 +1216,25 @@ export default function Tally() {
       cell.alignment = { vertical: 'middle', horizontal: col <= 3 ? 'left' : 'center' }
     }
     styleBody(monthly, teamRowStart, monthlyLastRow, totalColumn)
+    const monthlyPresentRow = monthlyTotalRow + 1
+    monthly.getCell(monthlyPresentRow, 1).value = 'TEAMS PRESENT'
+    monthly.mergeCells(monthlyPresentRow, 1, monthlyPresentRow, 3)
+    for (let dayIndex = 0; dayIndex < monthDatesLocal.length; dayIndex += 1) {
+      const date = monthDatesLocal[dayIndex]
+      const present = new Set(monthOrders
+        .filter(item => item.work_date === date && String(item.status).trim().toUpperCase() === 'COMPLETED' && item.team_id)
+        .map(item => item.team_id))
+      const cell = monthly.getCell(monthlyPresentRow, firstDayColumn + dayIndex)
+      cell.value = present.size
+      cell.numFmt = '0'
+    }
+    for (let col = 1; col <= totalColumn; col += 1) {
+      const cell = monthly.getCell(monthlyPresentRow, col)
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: paleGreen } }
+      cell.font = { name: 'Aptos', size: 9, bold: true, color: { argb: greenDark } }
+      cell.alignment = { vertical: 'middle', horizontal: col <= 3 ? 'left' : 'center' }
+    }
+    monthly.getRow(monthlyPresentRow).height = 24
     for (let col = 1; col <= totalColumn; col += 1) {
       const cell = monthly.getCell(monthlyTotalRow, col)
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: greenDark } }
@@ -1325,7 +1338,11 @@ export default function Tally() {
     const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
     const rows: (string | number)[][] = [['Team', ...dates, 'WTD (selected period)', 'MTD']]
     activeTeams.forEach(team => rows.push([team.code, ...dates.map(date => getCount(team.id, date)), getWTD(team.id), getMTD(team.id)]))
-    const csv = rows.map(row => row.map(escapeCsv).join(',')).join('\\r\\n')
+    rows.push(['TOTAL INSTALLED', ...dates.map(date => activeTeams.reduce((sum, team) => sum + getCount(team.id, date), 0)), departmentWTD, departmentMTD])
+    rows.push(['TEAMS PRESENT', ...dates.map(date => activeTeams.filter(team => getCount(team.id, date) > 0).length),
+      activeTeams.filter(team => dates.some(date => date >= weekStart && date <= reportDate && getCount(team.id, date) > 0)).length,
+      activeTeams.filter(team => monthDates.some(date => date >= monthStart && date <= reportDate && getCount(team.id, date) > 0)).length])
+    const csv = rows.map(row => row.map(escapeCsv).join('\\r\\n'))
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const anchor = document.createElement('a')
     anchor.href = url
@@ -1397,8 +1414,7 @@ export default function Tally() {
           background: var(--tally-soft);
           color: var(--text, #30291e);
           text-align: center;
-          font-size: 1.05rem;
-          font-weight: 800;
+          font-size: 1.05rem;          font-weight: 800;
           white-space: nowrap;
         }
 
@@ -1441,6 +1457,22 @@ export default function Tally() {
 
         .tally-page .tally-table tbody tr:hover th:first-child {
           background: var(--tally-soft);
+        }
+        .tally-page .tally-table tbody tr.tally-total-installed-row th,
+        .tally-page .tally-table tbody tr.tally-total-installed-row td {
+          position: sticky; bottom: 42px; z-index: 2;
+          background: #e5f2e9; color: #145332; font-weight: 850;
+          border-top: 2px solid #2b8a57;
+        }
+        .tally-page .tally-table tbody tr.tally-teams-present-row th,
+        .tally-page .tally-table tbody tr.tally-teams-present-row td {
+          position: sticky; bottom: 0; z-index: 2;
+          background: #e8eef8; color: #244c80; font-weight: 850;
+          border-bottom: 0;
+        }
+        .tally-page .tally-table tbody tr.tally-total-installed-row th,
+        .tally-page .tally-table tbody tr.tally-teams-present-row th {
+          left: 0; z-index: 4;
         }
 
         .tally-page .tally-table td {
@@ -1597,8 +1629,7 @@ export default function Tally() {
             align-items:start;
           }
           .tally-page .tally-desktop-table { display:none; }
-          .tally-page .tally-edit-banner {
-          display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+          .tally-page .tally-edit-banner {          display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
           margin:-.85rem -1rem 1rem;padding:1.25rem 1.4rem;border-radius:16px 16px 12px 12px;
           color:#f3fff7;background:linear-gradient(115deg,#123f2b,#176b43 58%,#218653);
           box-shadow:0 10px 24px rgba(13,74,43,.18);
@@ -1797,8 +1828,7 @@ export default function Tally() {
                 const critical=target>0 && total<=target*.4
                 const nte=target>0 && total<=target*.6
                 const below=total<target
-                return <tr key={team.id} style={{background:critical?'rgba(220,38,38,.16)':nte?'rgba(220,38,38,.10)':below?'rgba(217,119,6,.08)':'rgba(22,163,74,.07)',borderTop:'1px solid var(--border)'}}>
-                  <th scope="row" style={{textAlign:'left',padding:'.65rem',fontWeight:800}}>{team.code} · {team.name}</th>
+                return <tr key={team.id} style={{background:critical?'rgba(220,38,38,.16)':nte?'rgba(220,38,38,.10)':below?'rgba(217,119,6,.08)':'rgba(22,163,74,.07)',borderTop:'1px solid var(--border)'}}>                  <th scope="row" style={{textAlign:'left',padding:'.65rem',fontWeight:800}}>{team.code} · {team.name}</th>
                   <td style={{textAlign:'right',padding:'.65rem',fontWeight:900,fontVariantNumeric:'tabular-nums',position:'relative'}}>
                     <button type="button"
                       onMouseEnter={()=>setHoveredQuotaPreview(team.id)}
@@ -1998,7 +2028,6 @@ export default function Tally() {
                   ))}
               </select>
             </label>
-
             <div>
               <label style={{ display: 'block', marginBottom: '0.4rem' }}>
                 Reporting week
@@ -2197,8 +2226,7 @@ export default function Tally() {
 
                     {dates.map(date => {
                       const key = `${team.id}|${date}`
-                      return <td key={date}>
-                        {editMode ? <input
+                      return <td key={date}>                        {editMode ? <input
                           aria-label={`${team.code} ${date} count`}
                           type="number"
                           min="0"
@@ -2250,6 +2278,18 @@ export default function Tally() {
                     </td>
                   </tr>
                 ))}
+                <tr className="tally-total-installed-row">
+                  <th scope="row">TOTAL INSTALLED</th>
+                  {dates.map((date, index) => <td key={date}><strong>{departmentDailyTotals[index].toLocaleString()}</strong></td>)}
+                  <td><strong>{departmentWTD.toLocaleString()}</strong></td>
+                  <td><strong>{departmentMTD.toLocaleString()}</strong></td>
+                </tr>
+                <tr className="tally-teams-present-row">
+                  <th scope="row">TEAMS PRESENT</th>
+                  {dates.map(date => <td key={date}><strong>{activeTeams.filter(team => getCount(team.id, date) > 0).length}</strong></td>)}
+                  <td><strong>{activeTeams.filter(team => dates.some(date => date >= weekStart && date <= reportDate && getCount(team.id, date) > 0)).length}</strong></td>
+                  <td><strong>{activeTeams.filter(team => monthDates.some(date => date >= monthStart && date <= reportDate && getCount(team.id, date) > 0)).length}</strong></td>
+                </tr>
               </tbody>
             </table>
           </div>
