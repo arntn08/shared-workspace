@@ -1355,7 +1355,7 @@ export default function Tally() {
   }
 
   return (
-    <section className="tally-page">
+    <section className={`tally-page ${canEdit ? 'tally-can-edit' : 'tally-readonly'}`}>
       <style>{`
         .tally-page {
           --tally-accent: var(--accent, #956b25);
@@ -1738,7 +1738,11 @@ export default function Tally() {
           .tally-page .page-head .btn { min-height: 30px; padding: 5px 9px; font-size: .72rem; }
           .tally-page .tally-subtabs { flex: 0 0 auto; margin: 0 !important; }
           .tally-page .tally-subtabs .btn { min-height: 27px; padding: 4px 9px; font-size: .7rem; }
-          .tally-page .tally-live-summary { display: none; }
+          .tally-page .tally-live-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 0; }
+          .tally-page .tally-live-summary .tally-summary-card { padding: 5px 9px; border-radius: 8px; }
+          .tally-page .tally-live-summary .tally-summary-number { margin: 1px 0; font-size: .98rem; line-height: 1; }
+          .tally-page .tally-live-summary small { display: none; }
+          .tally-page .tally-live-summary .muted { font-size: .65rem; }
           .tally-page .tally-control-panel { flex: 0 0 auto; padding: 7px 10px !important; margin: 0 !important; }
           .tally-page .tally-control-layout { grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: center; }
           .tally-page .tally-view-tabs { gap: 5px; }
@@ -1774,7 +1778,7 @@ export default function Tally() {
           .tally-page .tally-table tbody tr.tally-teams-present-row th,
           .tally-page .tally-table tbody tr.tally-teams-present-row td { bottom: 0; }
           .tally-page .tally-weekly-board > .tally-note { display: none; }
-          .tally-page > .card:not(.tally-weekly-board):has(.tally-month-title h2) { display: none; }
+          .tally-page.tally-can-edit > .card:not(.tally-weekly-board):has(.tally-month-title h2) { display: none; }
           .tally-page .tally-summary-card { box-shadow: none; }
           .tally-page .notice { flex: 0 0 auto; margin: 0; padding: 5px 8px; font-size: .72rem; }
         }
