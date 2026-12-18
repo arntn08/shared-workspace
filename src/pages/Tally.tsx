@@ -1867,6 +1867,10 @@ export default function Tally() {
   left: 0 !important;
   z-index: 7 !important;
 }
+      .tally-page .tally-total-loads-table { width:100%; min-width:980px; table-layout:fixed; }
+      .tally-page .tally-total-loads-table thead th:nth-last-child(2), .tally-page .tally-total-loads-table tbody td:nth-last-child(2) { width:150px !important; min-width:150px !important; max-width:none !important; white-space:nowrap !important; }
+      .tally-page .tally-total-loads-table thead th:last-child, .tally-page .tally-total-loads-table tbody td:last-child { width:170px !important; min-width:170px !important; max-width:none !important; white-space:nowrap !important; }
+      .tally-page .tally-total-loads-table thead th { white-space:nowrap !important; overflow:visible; }
       `}</style>
 
       <div className="page-head">
@@ -1959,7 +1963,7 @@ export default function Tally() {
             <label htmlFor="monthly-quota-sort" className="muted" style={{fontSize:'.82rem',fontWeight:700}}>Sort by team total</label>
             <select id="monthly-quota-sort" aria-label="Sort monthly quota teams by total" value={quotaSort} onChange={e=>setQuotaSort(e.target.value as 'high-low' | 'low-high')} style={{minHeight:38,border:'1px solid var(--border)',borderRadius:8,padding:'.35rem .65rem',background:'var(--card)',color:'var(--text)'}}>
               <option value="">Select sort order</option>
-              <option value="">Select sort order</option>\n                <option value="high-low">Highest to lowest</option>
+              <option value="high-low">Highest to lowest</option>
               <option value="low-high">Lowest to highest</option>
             </select>
           </div>
@@ -2247,6 +2251,7 @@ export default function Tally() {
                 onChange={event => setTotalLoadsSort(event.target.value as '' | 'high-low' | 'low-high')}
                 aria-label="Sort Total Loads from highest to lowest or lowest to highest"
               >
+                <option value="">Select sort order</option>
                 <option value="high-low">Highest to lowest</option>
                 <option value="low-high">Lowest to highest</option>
               </select>
