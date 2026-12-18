@@ -162,7 +162,7 @@ export default function Tally() {
   const [loadBreakdownError, setLoadBreakdownError] = useState('')
   const [tallyView, setTallyView] = useState<'wtd-mtd' | 'total-loads'>('wtd-mtd')
   const [totalLoadsSearch, setTotalLoadsSearch] = useState('')
-  const [totalLoadsSort, setTotalLoadsSort] = useState<'high-low' | 'low-high'>('high-low')
+  const [totalLoadsSort, setTotalLoadsSort] = useState<'' | 'high-low' | 'low-high'>('')
   const [quotaOpen, setQuotaOpen] = useState(false)
   const [quotaSort, setQuotaSort] = useState<'' | 'high-low' | 'low-high'>('')
   const [hoveredQuotaPreview, setHoveredQuotaPreview] = useState<string | null>(null)
@@ -1959,7 +1959,7 @@ export default function Tally() {
             <label htmlFor="monthly-quota-sort" className="muted" style={{fontSize:'.82rem',fontWeight:700}}>Sort by team total</label>
             <select id="monthly-quota-sort" aria-label="Sort monthly quota teams by total" value={quotaSort} onChange={e=>setQuotaSort(e.target.value as 'high-low' | 'low-high')} style={{minHeight:38,border:'1px solid var(--border)',borderRadius:8,padding:'.35rem .65rem',background:'var(--card)',color:'var(--text)'}}>
               <option value="">Select sort order</option>
-              <option value="high-low">Highest to lowest</option>
+              <option value="">Select sort order</option>\n                <option value="high-low">Highest to lowest</option>
               <option value="low-high">Lowest to highest</option>
             </select>
           </div>
@@ -2244,7 +2244,7 @@ export default function Tally() {
               Sort by total loads
               <select
                 value={totalLoadsSort}
-                onChange={event => setTotalLoadsSort(event.target.value as 'high-low' | 'low-high')}
+                onChange={event => setTotalLoadsSort(event.target.value as '' | 'high-low' | 'low-high')}
                 aria-label="Sort Total Loads from highest to lowest or lowest to highest"
               >
                 <option value="high-low">Highest to lowest</option>
