@@ -2477,3 +2477,31 @@ export default function Tally() {
 .tally-import-table-wrap .tally-table{margin:0}
 .tally-import-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
 @media(max-width:640px){.tally-import-backdrop{padding:.5rem;align-items:flex-end}.tally-import-modal{width:100%;max-height:92dvh;border-radius:18px 18px 10px 10px}.tally-import-metrics{grid-template-columns:1fr 1fr}.tally-import-metrics .tally-summary-card:first-child{grid-column:1/-1}.tally-import-table-wrap{max-height:30dvh}}
+
+/* Keep both calculation rows pinned independently of the scrolling team rows.
+   Sticky positioning on table rows is inconsistent in Chromium; pin the cells. */
+.tally-page .tally-table tbody tr.tally-total-installed-row > th,
+.tally-page .tally-table tbody tr.tally-total-installed-row > td {
+  position: sticky !important;
+  bottom: 42px !important;
+  z-index: 5 !important;
+  background: #e5f2e9 !important;
+  color: #145332 !important;
+  font-weight: 850 !important;
+  border-top: 2px solid #2b8a57 !important;
+}
+.tally-page .tally-table tbody tr.tally-teams-present-row > th,
+.tally-page .tally-table tbody tr.tally-teams-present-row > td {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 5 !important;
+  background: #e8eef8 !important;
+  color: #244c80 !important;
+  font-weight: 850 !important;
+  border-bottom: 0 !important;
+}
+.tally-page .tally-table tbody tr.tally-total-installed-row > th:first-child,
+.tally-page .tally-table tbody tr.tally-teams-present-row > th:first-child {
+  left: 0 !important;
+  z-index: 7 !important;
+}
