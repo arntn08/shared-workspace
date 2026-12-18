@@ -1826,6 +1826,47 @@ export default function Tally() {
           .tally-page .tally-workspace-layout > .tally-department-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
           .tally-page .tally-workspace-layout > .tally-weekly-board { height: auto; }
         }
+/* Excel import confirmation dialog */
+.tally-import-backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:rgba(10,22,38,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.tally-import-modal{width:min(920px,calc(100vw - 2.5rem));max-height:min(88dvh,900px);overflow:auto;padding:clamp(1rem,2vw,1.5rem);border:1px solid var(--tally-border);box-shadow:0 28px 90px rgba(0,0,0,.28);border-radius:18px;background:var(--card,#fff)}
+.tally-import-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:.9rem 0}
+.tally-import-metrics .tally-summary-card{min-width:0;padding:.8rem;min-height:auto}
+.tally-import-metrics .tally-summary-number{font-size:1.55rem}
+.tally-import-explainer{padding:.85rem 1rem;border:1px solid var(--tally-border);border-radius:12px;background:var(--surface,var(--card));line-height:1.5}
+.tally-import-explainer p{margin:.35rem 0 0}
+.tally-import-warning{margin:.75rem 0}
+.tally-import-table-wrap{max-height:34dvh;overflow:auto;border:1px solid var(--tally-border);border-radius:10px;margin-top:.8rem}
+.tally-import-table-wrap .tally-table{margin:0}
+.tally-import-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
+@media(max-width:640px){.tally-import-backdrop{padding:.5rem;align-items:flex-end}.tally-import-modal{width:100%;max-height:92dvh;border-radius:18px 18px 10px 10px}.tally-import-metrics{grid-template-columns:1fr 1fr}.tally-import-metrics .tally-summary-card:first-child{grid-column:1/-1}.tally-import-table-wrap{max-height:30dvh}}
+
+/* Keep both calculation rows pinned independently of the scrolling team rows.
+   Sticky positioning on table rows is inconsistent in Chromium; pin the cells. */
+.tally-page .tally-table tbody tr.tally-total-installed-row > th,
+.tally-page .tally-table tbody tr.tally-total-installed-row > td {
+  position: sticky !important;
+  bottom: 42px !important;
+  z-index: 5 !important;
+  background: #e5f2e9 !important;
+  color: #145332 !important;
+  font-weight: 850 !important;
+  border-top: 2px solid #2b8a57 !important;
+}
+.tally-page .tally-table tbody tr.tally-teams-present-row > th,
+.tally-page .tally-table tbody tr.tally-teams-present-row > td {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 5 !important;
+  background: #e8eef8 !important;
+  color: #244c80 !important;
+  font-weight: 850 !important;
+  border-bottom: 0 !important;
+}
+.tally-page .tally-table tbody tr.tally-total-installed-row > th:first-child,
+.tally-page .tally-table tbody tr.tally-teams-present-row > th:first-child {
+  left: 0 !important;
+  z-index: 7 !important;
+}
       `}</style>
 
       <div className="page-head">
@@ -2462,46 +2503,4 @@ export default function Tally() {
       )}
     </section>
   )
-}
-
-/* Excel import confirmation dialog */
-.tally-import-backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:rgba(10,22,38,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-.tally-import-modal{width:min(920px,calc(100vw - 2.5rem));max-height:min(88dvh,900px);overflow:auto;padding:clamp(1rem,2vw,1.5rem);border:1px solid var(--tally-border);box-shadow:0 28px 90px rgba(0,0,0,.28);border-radius:18px;background:var(--card,#fff)}
-.tally-import-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:.9rem 0}
-.tally-import-metrics .tally-summary-card{min-width:0;padding:.8rem;min-height:auto}
-.tally-import-metrics .tally-summary-number{font-size:1.55rem}
-.tally-import-explainer{padding:.85rem 1rem;border:1px solid var(--tally-border);border-radius:12px;background:var(--surface,var(--card));line-height:1.5}
-.tally-import-explainer p{margin:.35rem 0 0}
-.tally-import-warning{margin:.75rem 0}
-.tally-import-table-wrap{max-height:34dvh;overflow:auto;border:1px solid var(--tally-border);border-radius:10px;margin-top:.8rem}
-.tally-import-table-wrap .tally-table{margin:0}
-.tally-import-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
-@media(max-width:640px){.tally-import-backdrop{padding:.5rem;align-items:flex-end}.tally-import-modal{width:100%;max-height:92dvh;border-radius:18px 18px 10px 10px}.tally-import-metrics{grid-template-columns:1fr 1fr}.tally-import-metrics .tally-summary-card:first-child{grid-column:1/-1}.tally-import-table-wrap{max-height:30dvh}}
-
-/* Keep both calculation rows pinned independently of the scrolling team rows.
-   Sticky positioning on table rows is inconsistent in Chromium; pin the cells. */
-.tally-page .tally-table tbody tr.tally-total-installed-row > th,
-.tally-page .tally-table tbody tr.tally-total-installed-row > td {
-  position: sticky !important;
-  bottom: 42px !important;
-  z-index: 5 !important;
-  background: #e5f2e9 !important;
-  color: #145332 !important;
-  font-weight: 850 !important;
-  border-top: 2px solid #2b8a57 !important;
-}
-.tally-page .tally-table tbody tr.tally-teams-present-row > th,
-.tally-page .tally-table tbody tr.tally-teams-present-row > td {
-  position: sticky !important;
-  bottom: 0 !important;
-  z-index: 5 !important;
-  background: #e8eef8 !important;
-  color: #244c80 !important;
-  font-weight: 850 !important;
-  border-bottom: 0 !important;
-}
-.tally-page .tally-table tbody tr.tally-total-installed-row > th:first-child,
-.tally-page .tally-table tbody tr.tally-teams-present-row > th:first-child {
-  left: 0 !important;
-  z-index: 7 !important;
 }
