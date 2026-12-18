@@ -1778,7 +1778,7 @@ export default function Tally() {
           .tally-page .tally-table tbody tr.tally-teams-present-row th,
           .tally-page .tally-table tbody tr.tally-teams-present-row td { bottom: 0; }
           .tally-page .tally-weekly-board > .tally-note { display: none; }
-          .tally-page.tally-can-edit > .card:not(.tally-weekly-board):has(.tally-month-title h2) { display: none; }
+          .tally-page.tally-can-edit > .tally-team-summary-card { display: none; }
           .tally-page .tally-workspace-layout {
             flex: 1 1 auto;
             min-height: 0;
@@ -2476,7 +2476,7 @@ export default function Tally() {
         </p>
       </div>
       </div>
-      <div className="card">
+      <div className="card tally-team-summary-card">
         <div className="tally-month-title">
           <div>
             <h2 style={{ margin: 0 }}>{departments.find(item => item.id === departmentId)?.code ?? 'Department'} — Team Summary</h2>
