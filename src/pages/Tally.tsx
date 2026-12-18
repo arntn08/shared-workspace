@@ -2032,69 +2032,48 @@ export default function Tally() {
       </div>
 
       {importPreview && (
-        <div className="card" style={{ marginBottom: '1rem', border: '1px solid var(--tally-border)' }}>
-          <div className="tally-month-title">
-            <div>
-              <h2 style={{ margin: 0 }}>Import preview</h2>
-              <p className="muted" style={{ margin: '0.35rem 0 0' }}>{importPreview.fileName}</p>
+        <div className="tally-import-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !importing) setImportPreview(null) }}>
+          <section className="card tally-import-modal" role="dialog" aria-modal="true" aria-labelledby="tally-import-title">
+            <div className="tally-month-title">
+              <div>
+                <span className="muted" style={{fontSize:'.72rem',fontWeight:800,letterSpacing:'.08em',textTransform:'uppercase'}}>Excel import · review required</span>
+                <h2 id="tally-import-title" style={{margin:'.2rem 0 0'}}>Confirm installation import</h2>
+                <p className="muted" style={{margin:'.25rem 0 0',overflowWrap:'anywhere'}}>{importPreview.fileName}</p>
+              </div>
+              <button type="button" className="btn" onClick={() => setImportPreview(null)} disabled={importing}>✕ Close</button>
             </div>
-            <button type="button" className="btn" onClick={() => setImportPreview(null)} disabled={importing}>Cancel</button>
-          </div>
-          <div className="tally-summary">
-            <div className="tally-summary-card">
-              <div className="muted">Completed rows</div>
-              <div className="tally-summary-number">{importPreview.completedRows.toLocaleString()}</div>
+            <div className="tally-summary tally-import-metrics">
+              <div className="tally-summary-card"><div className="muted">Completed rows found</div><div className="tally-summary-number">{importPreview.completedRows.toLocaleString()}</div></div>
+              <div className="tally-summary-card"><div className="muted">Completed counts to import</div><div className="tally-summary-number">{importPreview.rows.reduce((sum, row) => sum + row.count, 0).toLocaleString()}</div></div>
+              <div className="tally-summary-card"><div className="muted">Duplicate WO IDs skipped</div><div className="tally-summary-number">{importPreview.duplicateRows.toLocaleString()}</div></div>
             </div>
-            <div className="tally-summary-card">
-              <div className="muted">Counts to import</div>
-              <div className="tally-summary-number">{importPreview.rows.reduce((sum, row) => sum + row.count, 0).toLocaleString()}</div>
+            <div className="tally-import-explainer">
+              <strong>Before you confirm</strong>
+              <p>Only rows with <strong>STATUS = COMPLETED</strong> update WTD/MTD. Completed, incomplete and canceled work orders are saved individually for Total Loads. Repeated WO IDs in this file are skipped; existing WO IDs are safely updated by their unique ID.</p>
             </div>
-            <div className="tally-summary-card">
-              <div className="muted">Duplicate WO IDs</div>
-              <div className="tally-summary-number">{importPreview.duplicateRows.toLocaleString()}</div>
-            </div>
-          </div>
-          <div className="tally-summary" style={{ marginTop: '0.75rem' }}>
-            <div className="tally-summary-card">
-              <div className="muted">What this means</div>
-              <p style={{ margin: '0.45rem 0 0', lineHeight: 1.5 }}>
-                Each Excel row with <strong>STATUS = COMPLETED</strong> counts as one completed load. The WO ID is used to skip repeated work orders within this file. Rows are grouped by installation date and matched team.
-              </p>
-            </div>
-            <div className="tally-summary-card">
-              <div className="muted">Excluded from completed total</div>
-              <p style={{ margin: '0.45rem 0 0', lineHeight: 1.5 }}>
-                Incomplete and canceled rows are retained for Total Loads, but do not contribute to WTD/MTD. Other statuses are excluded from Total Loads. Unmatched team codes and invalid dates are excluded and shown below when detected.
-              </p>
-            </div>
-          </div>
-          <p className="tally-note">
-            WTD/MTD count only rows with STATUS = COMPLETED. Completed, incomplete, and canceled work orders are saved individually for their Total Loads breakdown. Other statuses are excluded from Total Loads.
-          </p>
-          {importPreview.unmatched.length > 0 && (
-            <div className="notice error" style={{ marginBottom: '1rem' }}>
-              Some completed rows were not matched to a configured team and will not be imported:
-              <ul>{importPreview.unmatched.map(item => <li key={item.teamCode}>{item.teamCode}: {item.count}</li>)}</ul>
-            </div>
-          )}
-          <div className="tally-scroll" style={{ maxHeight: '320px' }}>
-            <table className="tally-table">
-              <thead><tr><th>Installation date</th><th>Team code</th><th>Team name</th><th>Completed count</th></tr></thead>
-              <tbody>
-                {importPreview.rows.map(row => (
-                  <tr key={`${row.teamId}|${row.date}`}>
-                    <td>{row.date}</td><td>{row.teamCode}</td><td>{row.teamName}</td><td><strong>{row.count}</strong></td>
+            {importPreview.unmatched.length > 0 && (
+              <div className="notice error tally-import-warning">
+                <strong>{importPreview.unmatched.reduce((sum,item)=>sum+item.count,0).toLocaleString()} rows have unmatched team codes</strong> and will be excluded. Please review these before importing.
+                <ul>{importPreview.unmatched.map(item => <li key={item.teamCode}>{item.teamCode}: {item.count}</li>)}</ul>
+              </div>
+            )}
+            <div className="tally-import-table-wrap">
+              <table className="tally-table">
+                <thead><tr><th>Installation date</th><th>Team code</th><th>Team name</th><th>Completed count</th></tr></thead>
+                <tbody>{importPreview.rows.map(row => (
+                  <tr key={row.teamId + '|' + row.date}>
+                    <td>{row.date}</td><td>{row.teamCode}</td><td>{row.teamName}</td><td><strong>{row.count.toLocaleString()}</strong></td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem', gap: '0.5rem' }}>
-            <button type="button" className="btn" onClick={() => setImportPreview(null)} disabled={importing}>Cancel</button>
-            <button type="button" className="btn primary" onClick={() => void importCompletedCounts()} disabled={importing || importPreview.rows.length === 0}>
-              {importing ? 'Importing…' : 'Confirm import'}
-            </button>
-          </div>
+                ))}</tbody>
+              </table>
+            </div>
+            <div className="tally-import-actions">
+              <button type="button" className="btn" onClick={() => setImportPreview(null)} disabled={importing}>Cancel</button>
+              <button type="button" className="btn primary" onClick={() => void importCompletedCounts()} disabled={importing || importPreview.rows.length === 0}>
+                {importing ? 'Importing…' : 'Confirm Import'}
+              </button>
+            </div>
+          </section>
         </div>
       )}
 
@@ -2484,3 +2463,17 @@ export default function Tally() {
     </section>
   )
 }
+
+/* Excel import confirmation dialog */
+.tally-import-backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:rgba(10,22,38,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.tally-import-modal{width:min(920px,calc(100vw - 2.5rem));max-height:min(88dvh,900px);overflow:auto;padding:clamp(1rem,2vw,1.5rem);border:1px solid var(--tally-border);box-shadow:0 28px 90px rgba(0,0,0,.28);border-radius:18px;background:var(--card,#fff)}
+.tally-import-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:.9rem 0}
+.tally-import-metrics .tally-summary-card{min-width:0;padding:.8rem;min-height:auto}
+.tally-import-metrics .tally-summary-number{font-size:1.55rem}
+.tally-import-explainer{padding:.85rem 1rem;border:1px solid var(--tally-border);border-radius:12px;background:var(--surface,var(--card));line-height:1.5}
+.tally-import-explainer p{margin:.35rem 0 0}
+.tally-import-warning{margin:.75rem 0}
+.tally-import-table-wrap{max-height:34dvh;overflow:auto;border:1px solid var(--tally-border);border-radius:10px;margin-top:.8rem}
+.tally-import-table-wrap .tally-table{margin:0}
+.tally-import-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
+@media(max-width:640px){.tally-import-backdrop{padding:.5rem;align-items:flex-end}.tally-import-modal{width:100%;max-height:92dvh;border-radius:18px 18px 10px 10px}.tally-import-metrics{grid-template-columns:1fr 1fr}.tally-import-metrics .tally-summary-card:first-child{grid-column:1/-1}.tally-import-table-wrap{max-height:30dvh}}
