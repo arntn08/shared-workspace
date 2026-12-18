@@ -13,6 +13,8 @@ type DailyCount = {
   daily_count: number
 }
 
+type TopTeam = { code: string; name: string; completed: number }
+
 type ActivityRow = {
   id: string
   action: string
@@ -93,6 +95,7 @@ export default function Overview() {
   const [recent, setRecent] = useState<FileRow[]>([])
   const [days, setDays] = useState<{ key: string; label: string; count: number }[]>([])
   const [feed, setFeed] = useState<ActivityRow[]>([])
+  const [topTeam, setTopTeam] = useState<TopTeam | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
@@ -131,6 +134,23 @@ export default function Overview() {
               .lte('work_date', `${today.slice(0, 7)}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`)
           ])
 
+        const [rosterResult, ordersResult] = await Promise.all([
+          supabase.from('installation_teams').select('id,code,name').eq('active', true),
+          supabase.from('installation_imported_work_orders').select('wo_id,team_id,status,work_date').eq('status','COMPLETED').gte('work_date',monthStart).lte('work_date',today)
+        ])
+        if (rosterResult.error) throw rosterResult.error
+        if (ordersResult.error) throw ordersResult.error
+        const roster = new Map((rosterResult.data ?? []).map(team => [team.id, team]))
+        const seen = new Set<string>()
+        const totals = new Map<string, number>()
+        for (const row of ordersResult.data ?? []) {
+          const wo = String(row.wo_id ?? '').trim().toUpperCase()
+          if (!wo || seen.has(wo) || !row.team_id) continue
+          seen.add(wo)
+          totals.set(row.team_id, (totals.get(row.team_id) ?? 0) + 1)
+        }
+        const leader = [...totals.entries()].sort((a,b) => b[1]-a[1] || String(roster.get(a[0])?.code ?? '').localeCompare(String(roster.get(b[0])?.code ?? '')))[0]
+        if (leader && roster.has(leader[0])) { const t = roster.get(leader[0])!; setTopTeam({code:t.code,name:t.name,completed:leader[1]}) } else setTopTeam(null)
         if (daily.error) throw daily.error
         if (teams.error) throw teams.error
         if (completed.error) throw completed.error
@@ -208,6 +228,7 @@ export default function Overview() {
 
   return (
     <section className="ops-overview">
+      <style>{`.ops-top-team-banner{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1rem 0;padding:1.3rem 1.5rem;border-radius:20px;background:linear-gradient(115deg,#102d25,#1c5943 62%,#b38a3d);color:#fff;box-shadow:0 14px 35px rgba(20,55,40,.16)}.ops-top-team-banner span{font-size:.68rem;font-weight:800;letter-spacing:.18em;color:#f0d995}.ops-top-team-banner h2{margin:.3rem 0;color:#fff;font-size:1.4rem}.ops-top-team-banner p{margin:0;color:rgba(255,255,255,.8)}.ops-top-team-banner strong{font-size:2.7rem;color:#ffe6a4;text-align:right;white-space:nowrap}.ops-top-team-banner small{display:block;font-size:.62rem;letter-spacing:.1em;color:#fff}.ops-top-team-banner button{margin-top:.8rem;background:#f4dfaa!important;color:#173b2e!important;border:0!important;font-weight:800}@media(max-width:650px){.ops-top-team-banner{align-items:flex-start;flex-direction:column}.ops-top-team-banner strong{font-size:2rem;text-align:left}}`}</style>
       <div className="ops-overview-heading">
         <div>
           <span className="ops-eyebrow">OPERATIONS CENTER</span>
@@ -231,6 +252,18 @@ export default function Overview() {
         <img className="ops-hero-logo" src={`${import.meta.env.BASE_URL}AHBA%20LOGO%20TRANSPARENT.png`} alt="AHBA Development" />
       </div>
 
+      <div className="ops-top-team-banner">
+        <div><span>MONTHLY INSTALLATION LEADER</span><h2>{topTeam ? topTeam.code + " — Top Completed Team" : "Top completed team"}</h2><p>{topTeam ? topTeam.name + " · " + new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"}) : loading ? "Calculating team performance…" : "No completed work orders recorded this month."}</p>
+          {topTeam && <button className="btn" type="button" onClick={() => {
+            const p = window.open("", "_blank", "width=900,height=1100"); if (!p) return;
+            const period = new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"}).toUpperCase();
+            const html = ["<!doctype html><html><head><title>AHBA Team Excellence Award</title><style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#102d25;color:white}.poster{height:297mm;width:210mm;padding:22mm;display:flex;text-align:center}.frame{border:4px solid #f0d995;width:100%;padding:18mm 12mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(145deg,#102d25,#1c5943 62%,#b38a3d)}.brand{font-size:16pt;letter-spacing:.2em;color:#f0d995;font-weight:800}.award{font-size:21pt;letter-spacing:.2em;font-weight:900}.team{font-size:43pt;font-weight:900;margin:12mm 0 4mm}.name{font-size:19pt;color:#f0d995}.count{font-size:66pt;font-weight:900;color:#ffe6a4}.caption{font-size:15pt;letter-spacing:.15em}.period{font-size:16pt;margin-top:8mm}.footer{font-size:11pt}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><main class=poster><div class=frame><div class=brand>AHBA DEVELOPMENT</div><div><div class=award>TEAM EXCELLENCE AWARD</div><div class=team>","", "</div><div class=name>","</div></div><div><div class=count>","</div><div class=caption>COMPLETED WORK ORDERS</div><div class=period>TOP INSTALLATION TEAM · ","</div></div><div class=footer>In recognition of outstanding installation performance</div></div></main><script>window.onload=()=>window.print()</script></body></html>"];
+            html[html.indexOf("AHBA DEVELOPMENT")+0] = html[html.indexOf("AHBA DEVELOPMENT")+0];
+            const doc = html[0] + topTeam.code + html[1] + topTeam.name + html[2] + topTeam.completed.toLocaleString() + html[3] + period + html[4];
+            p.document.write(doc); p.document.close();
+          }}>Print award poster ↗</button>}
+        </div><strong>{topTeam ? topTeam.completed.toLocaleString() : "—"}<small>COMPLETED WORK ORDERS</small></strong>
+      </div>
       <div className="ops-section-heading">
         <div>
           <h2>Performance snapshot</h2>
