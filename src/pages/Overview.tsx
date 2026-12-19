@@ -134,12 +134,14 @@ export default function Overview() {
               .lte('work_date', `${today.slice(0, 7)}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`)
           ])
 
-        const [rosterResult, ordersResult] = await Promise.all([
-          supabase.from('installation_teams').select('id,code,name').eq('active', true),
-          supabase.from('installation_imported_work_orders').select('wo_id,team_id,status,work_date').eq('status','COMPLETED').gte('work_date',monthStart).lte('work_date',today)
+        const [rosterResult, ordersResult, departmentResult] = await Promise.all([
+          supabase.from('installation_teams').select('id,code,name,department_id').eq('active', true),
+          supabase.from('installation_imported_work_orders').select('wo_id,team_id,status,work_date').eq('status', 'COMPLETED').gte('work_date', monthStart).lte('work_date', today),
+          supabase.from('installation_departments').select('id,code,name').eq('active', true)
         ])
         if (rosterResult.error) throw rosterResult.error
-        if (ordersResult.error) throw ordersResult.error\n        if (departmentResult.error) throw departmentResult.error
+        if (ordersResult.error) throw ordersResult.error
+        if (departmentResult.error) throw departmentResult.error
         const roster = new Map((rosterResult.data ?? []).map(team => [team.id, team]))
         const departments = new Map((departmentResult.data ?? []).map(dept => [dept.id, dept]))
         const seenByTeam = new Map<string, Set<string>>()
@@ -278,30 +280,7 @@ export default function Overview() {
               const p = window.open('', '_blank', 'width=900,height=1100'); if (!p) return
               const period = new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'}).toUpperCase()
               const safe = (value:string) => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] ?? char))
-              const doc = '<!doctype html><html><head><title>AHBA Department Champion Award</title><style>
-@page{size:A4 portrait;margin:0}*{box-sizing:border-box}
-body{margin:0;font-family:Georgia,"Times New Roman",serif;background:#0b211c;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.poster{width:210mm;height:297mm;padding:13mm;display:flex;text-align:center;background:radial-gradient(ellipse at 50% 42%,#285c45 0%,#143b2e 48%,#081b17 100%)}
-.frame{position:relative;overflow:hidden;border:2px solid #d9b96c;outline:1px solid rgba(217,185,108,.65);outline-offset:-6mm;width:100%;padding:15mm 11mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.055),transparent 58%)}
-.frame:before,.frame:after{content:"✦";position:absolute;color:#d9b96c;font-size:28pt;opacity:.7}.frame:before{top:7mm;left:9mm}.frame:after{bottom:7mm;right:9mm}
-.topline{font:700 9pt Arial,sans-serif;letter-spacing:.38em;color:#e5cc8c}.crest{width:29mm;height:29mm;border:1.5px solid #d9b96c;border-radius:50%;display:grid;place-items:center;margin:6mm auto 4mm;color:#f1d995;font:700 18pt Georgia,serif;box-shadow:0 0 0 3mm rgba(217,185,108,.08),inset 0 0 0 2px rgba(217,185,108,.25)}
-.brand{font:800 17pt Arial,sans-serif;letter-spacing:.22em;color:#f5e4b5}.brand-sub{font:600 7pt Arial,sans-serif;letter-spacing:.3em;color:#b7c9bd;margin-top:2mm}
-.ribbon{display:inline-block;margin-top:13mm;padding:3mm 12mm;background:linear-gradient(90deg,#9b7330,#e8d18e,#9b7330);color:#142e24;font:900 9pt Arial,sans-serif;letter-spacing:.2em}
-.award{font:700 24pt Georgia,serif;letter-spacing:.08em;line-height:1.25;margin-top:8mm;color:#fff8e8}
-.dept{font:700 11pt Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#e6cb85;margin-top:8mm}
-.team{font:900 38pt Arial,sans-serif;letter-spacing:.025em;margin:6mm 0 2mm;color:#fff;overflow-wrap:anywhere;text-shadow:0 3px 18px rgba(0,0,0,.2)}
-.name{font:italic 16pt Georgia,serif;color:#d9e5d9}
-.divider{width:38mm;height:1px;background:#d9b96c;margin:10mm auto}
-.recognition{font:italic 12pt Georgia,serif;color:#d9e5d9;max-width:125mm;line-height:1.5}
-.score-panel{width:100%;margin-top:7mm;padding:8mm 5mm 7mm;border-top:1px solid rgba(217,185,108,.75);border-bottom:1px solid rgba(217,185,108,.75);background:rgba(4,19,15,.28)}
-.count{font:900 62pt Arial,sans-serif;line-height:1;color:#f4d98e;text-shadow:0 3px 16px rgba(0,0,0,.22)}
-.caption{font:700 9pt Arial,sans-serif;letter-spacing:.24em;color:#fff;margin-top:3mm}
-.period{font:700 10pt Arial,sans-serif;letter-spacing:.12em;color:#e5cc8c;margin-top:7mm}
-.footer{font:600 8pt Arial,sans-serif;letter-spacing:.12em;color:#b7c9bd}
-</style></head><body><main class="poster"><div class="frame">
-<div><div class="topline">AHBA DEVELOPMENT · RECOGNITION SERIES</div><div class="crest">AHBA</div><div class="brand">AHBA DEVELOPMENT</div><div class="brand-sub">DEVELOPMENT SHARED WORKSPACE</div><div class="ribbon">MONTHLY HONOURS</div><div class="award">DEPARTMENT<br>TEAM EXCELLENCE AWARD</div><div class="dept">'+safe(team.departmentName)+' · '+safe(team.departmentCode)+'</div><div class="team">'+safe(team.code)+'</div><div class="name">'+safe(team.name)+'</div><div class="divider"></div><div class="recognition">In recognition of exceptional dedication, teamwork and outstanding installation performance.</div></div>
-<div class="score-panel"><div class="count">'+team.completed.toLocaleString()+'</div><div class="caption">COMPLETED WORK ORDERS</div><div class="period">DEPARTMENT CHAMPION · '+period+'</div></div>
-<div class="footer">EXCELLENCE IS BUILT TOGETHER · AHBA DEVELOPMENT</div></div></main><script>window.onload=()=>window.print()</script></body></html>'
+              const doc = `<!doctype html><html><head><title>AHBA Department Champion Award</title><style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#0b211c;color:#fff;font-family:Georgia,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.poster{width:210mm;height:297mm;padding:13mm;background:radial-gradient(ellipse at center,#285c45,#143b2e 55%,#081b17)}.frame{height:100%;border:2px solid #d9b96c;outline:1px solid #d9b96c;outline-offset:-6mm;padding:18mm 12mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center}.eyebrow,.footer{font:700 9pt Arial;letter-spacing:.25em;color:#e5cc8c}.crest{margin:12mm auto 5mm;width:29mm;height:29mm;border:1.5px solid #d9b96c;border-radius:50%;display:grid;place-items:center;color:#f1d995;font-size:17pt}.brand{font:800 17pt Arial;letter-spacing:.2em;color:#f5e4b5}.sub{font:600 7pt Arial;letter-spacing:.3em;color:#b7c9bd;margin-top:2mm}.ribbon{margin-top:13mm;padding:3mm 12mm;background:linear-gradient(90deg,#9b7330,#e8d18e,#9b7330);color:#142e24;font:900 9pt Arial;letter-spacing:.2em}.award{font-size:24pt;line-height:1.25;margin-top:8mm;color:#fff8e8}.dept{margin-top:8mm;font:700 11pt Arial;letter-spacing:.2em;color:#e6cb85;text-transform:uppercase}.team{font:900 38pt Arial;margin:6mm 0 2mm;overflow-wrap:anywhere}.name{font-style:italic;font-size:16pt;color:#d9e5d9}.divider{width:38mm;height:1px;background:#d9b96c;margin:10mm auto}.recognition{font-style:italic;font-size:12pt;color:#d9e5d9;line-height:1.5}.score{width:100%;padding:8mm 5mm;margin-top:7mm;border-block:1px solid #d9b96c;background:rgba(4,19,15,.28)}.count{font:900 62pt Arial;color:#f4d98e;line-height:1}.caption{font:700 9pt Arial;letter-spacing:.24em;margin-top:3mm}.period{font:700 10pt Arial;letter-spacing:.12em;color:#e5cc8c;margin-top:7mm}</style></head><body><main class="poster"><div class="frame"><div><div class="eyebrow">AHBA DEVELOPMENT · RECOGNITION SERIES</div><div class="crest">AHBA</div><div class="brand">AHBA DEVELOPMENT</div><div class="sub">DEVELOPMENT SHARED WORKSPACE</div><div class="ribbon">MONTHLY HONOURS</div><div class="award">DEPARTMENT<br>TEAM EXCELLENCE AWARD</div><div class="dept">${safe(team.departmentName)} · ${safe(team.departmentCode)}</div><div class="team">${safe(team.code)}</div><div class="name">${safe(team.name)}</div><div class="divider"></div><div class="recognition">In recognition of exceptional dedication, teamwork and outstanding installation performance.</div></div><div class="score"><div class="count">${team.completed.toLocaleString()}</div><div class="caption">COMPLETED WORK ORDERS</div><div class="period">DEPARTMENT CHAMPION · ${period}</div></div><div class="footer">EXCELLENCE IS BUILT TOGETHER · AHBA DEVELOPMENT</div></div></main><script>window.onload=()=>window.print()</script></body></html>`
               p.document.write(doc); p.document.close()
             }}>Print department poster ↗</button>
           </article>)}</div>}
