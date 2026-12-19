@@ -280,7 +280,7 @@ export default function Overview() {
               const p = window.open('', '_blank', 'width=900,height=1100'); if (!p) return
               const period = new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'}).toUpperCase()
               const safe = (value:string) => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] ?? char))
-              const doc = \`<!doctype html><html><head><title>AHBA Graffiti Champion Award</title><style>
+              const doc = `<!doctype html><html><head><title>AHBA Graffiti Champion Award</title><style>
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
 html,body{margin:0;width:210mm;height:297mm}
@@ -308,7 +308,7 @@ h1{margin:9mm 0 0;font-size:35pt;line-height:.88;font-weight:1000;letter-spacing
 .sticker{position:absolute;z-index:3;font-size:12pt;font-weight:1000;letter-spacing:2px;padding:2mm 4mm;border:1mm solid #fff;transform:rotate(9deg);color:#111;background:#d5ff00}
 .sticker.one{top:42mm;left:10mm}.sticker.two{right:10mm;bottom:37mm;background:#ff4d28;color:#fff;transform:rotate(-8deg)}
 @media print{body{margin:0}.poster{break-after:avoid}}
-</style></head><body><main class="poster"><div class="splatter"></div><div class="frame"></div><div class="sticker one">TOP CREW</div><div class="sticker two">NO LIMITS</div><section class="content"><div class="brand">AHBA • PERFORMANCE CULTURE</div><div class="tag">MONTHLY DEPARTMENT AWARD</div><h1>Graffiti<br>Champion</h1><div class="sub">EXCELLENCE IN ACTION</div><div class="paintline"></div><div class="department">\${safe(team.departmentName || team.departmentCode || 'DEPARTMENT')}</div><div class="winner">\${safe(team.name)}</div><div class="team">\${safe(team.code)}</div><div class="score"><strong>\${team.completed.toLocaleString()}</strong><span>COMPLETED WORK ORDERS</span></div><div class="period">\${safe(period)}</div><p class="message">Big effort. Real impact. This team set the pace and raised the standard. Keep making your mark.</p><div class="signature">RECOGNITION • TEAMWORK • RESULTS</div></section></main><script>window.onload=()=>window.print()</script></body></html>\`
+</style></head><body><main class="poster"><div class="splatter"></div><div class="frame"></div><div class="sticker one">TOP CREW</div><div class="sticker two">NO LIMITS</div><section class="content"><div class="brand">AHBA • PERFORMANCE CULTURE</div><div class="tag">MONTHLY DEPARTMENT AWARD</div><h1>Graffiti<br>Champion</h1><div class="sub">EXCELLENCE IN ACTION</div><div class="paintline"></div><div class="department">${safe(team.departmentName || team.departmentCode || 'DEPARTMENT')}</div><div class="winner">${safe(team.name)}</div><div class="team">${safe(team.code)}</div><div class="score"><strong>${team.completed.toLocaleString()}</strong><span>COMPLETED WORK ORDERS</span></div><div class="period">${safe(period)}</div><p class="message">Big effort. Real impact. This team set the pace and raised the standard. Keep making your mark.</p><div class="signature">RECOGNITION • TEAMWORK • RESULTS</div></section></main><script>window.onload=()=>window.print()</script></body></html>`
               p.document.write(doc); p.document.close()
             }}>Print department poster ↗</button>
           </article>)}</div>}
