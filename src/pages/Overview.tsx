@@ -13,7 +13,7 @@ type DailyCount = {
   daily_count: number
 }
 
-type TopTeam = { code: string; name: string; completed: number }
+type TopTeam = { code: string; name: string; completed: number; departmentCode: string; departmentName: string }
 
 type ActivityRow = {
   id: string
@@ -95,7 +95,7 @@ export default function Overview() {
   const [recent, setRecent] = useState<FileRow[]>([])
   const [days, setDays] = useState<{ key: string; label: string; count: number }[]>([])
   const [feed, setFeed] = useState<ActivityRow[]>([])
-  const [topTeam, setTopTeam] = useState<TopTeam | null>(null)
+  const [topTeams, setTopTeams] = useState<TopTeam[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
@@ -139,18 +139,34 @@ export default function Overview() {
           supabase.from('installation_imported_work_orders').select('wo_id,team_id,status,work_date').eq('status','COMPLETED').gte('work_date',monthStart).lte('work_date',today)
         ])
         if (rosterResult.error) throw rosterResult.error
-        if (ordersResult.error) throw ordersResult.error
+        if (ordersResult.error) throw ordersResult.error\n        if (departmentResult.error) throw departmentResult.error
         const roster = new Map((rosterResult.data ?? []).map(team => [team.id, team]))
-        const seen = new Set<string>()
-        const totals = new Map<string, number>()
+        const departments = new Map((departmentResult.data ?? []).map(dept => [dept.id, dept]))
+        const seenByTeam = new Map<string, Set<string>>()
+        const totalsByTeam = new Map<string, number>()
         for (const row of ordersResult.data ?? []) {
           const wo = String(row.wo_id ?? '').trim().toUpperCase()
-          if (!wo || seen.has(wo) || !row.team_id) continue
+          if (!wo || !row.team_id || !roster.has(row.team_id)) continue
+          const seen = seenByTeam.get(row.team_id) ?? new Set<string>()
+          if (seen.has(wo)) continue
           seen.add(wo)
-          totals.set(row.team_id, (totals.get(row.team_id) ?? 0) + 1)
+          seenByTeam.set(row.team_id, seen)
+          totalsByTeam.set(row.team_id, (totalsByTeam.get(row.team_id) ?? 0) + 1)
         }
-        const leader = [...totals.entries()].sort((a,b) => b[1]-a[1] || String(roster.get(a[0])?.code ?? '').localeCompare(String(roster.get(b[0])?.code ?? '')))[0]
-        if (leader && roster.has(leader[0])) { const t = roster.get(leader[0])!; setTopTeam({code:t.code,name:t.name,completed:leader[1]}) } else setTopTeam(null)
+        const bestByDepartment = new Map<string, { team: typeof rosterResult.data[number]; completed: number }>()
+        for (const [teamId, completedCount] of totalsByTeam) {
+          const team = roster.get(teamId)
+          if (!team?.department_id) continue
+          const current = bestByDepartment.get(team.department_id)
+          if (!current || completedCount > current.completed || (completedCount === current.completed && team.code.localeCompare(current.team.code) < 0)) {
+            bestByDepartment.set(team.department_id, { team, completed: completedCount })
+          }
+        }
+        const winners = [...bestByDepartment.entries()].flatMap(([departmentId, winner]) => {
+          const department = departments.get(departmentId)
+          return department ? [{ code:winner.team.code, name:winner.team.name, completed:winner.completed, departmentCode:department.code, departmentName:department.name }] : []
+        }).sort((a,b) => a.departmentName.localeCompare(b.departmentName))
+        setTopTeams(winners)
         if (daily.error) throw daily.error
         if (teams.error) throw teams.error
         if (completed.error) throw completed.error
@@ -228,7 +244,7 @@ export default function Overview() {
 
   return (
     <section className="ops-overview">
-      <style>{`.ops-top-team-banner{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1rem 0;padding:1.3rem 1.5rem;border-radius:20px;background:linear-gradient(115deg,#102d25,#1c5943 62%,#b38a3d);color:#fff;box-shadow:0 14px 35px rgba(20,55,40,.16)}.ops-top-team-banner span{font-size:.68rem;font-weight:800;letter-spacing:.18em;color:#f0d995}.ops-top-team-banner h2{margin:.3rem 0;color:#fff;font-size:1.4rem}.ops-top-team-banner p{margin:0;color:rgba(255,255,255,.8)}.ops-top-team-banner strong{font-size:2.7rem;color:#ffe6a4;text-align:right;white-space:nowrap}.ops-top-team-banner small{display:block;font-size:.62rem;letter-spacing:.1em;color:#fff}.ops-top-team-banner button{margin-top:.8rem;background:#f4dfaa!important;color:#173b2e!important;border:0!important;font-weight:800}@media(max-width:650px){.ops-top-team-banner{align-items:flex-start;flex-direction:column}.ops-top-team-banner strong{font-size:2rem;text-align:left}}`}</style>
+      <style>{`.ops-department-awards{margin:1rem 0 1.5rem;padding:1.35rem;border:1px solid #d5dfeb;border-radius:20px;background:linear-gradient(135deg,#fff,#f1f6fb);box-shadow:0 12px 28px rgba(30,60,90,.07)}.ops-awards-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}.ops-awards-heading>div>span{font-size:.68rem;font-weight:800;letter-spacing:.16em;color:#9b762e}.ops-awards-heading h2{margin:.25rem 0;color:#183a31}.ops-awards-heading p{margin:0;color:#64748b}.ops-award-period{font-size:.68rem;font-weight:800;letter-spacing:.12em;color:#315c4b}.ops-department-award-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem}.ops-department-award{padding:1rem;border-radius:15px;border:1px solid #d6dfeb;background:#fff;min-width:0}.ops-dept-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:#9b762e}.ops-department-award h3{margin:.5rem 0 .15rem;font-size:1.25rem;color:#173b30;overflow-wrap:anywhere}.ops-department-award p{margin:0;color:#64748b;font-size:.82rem}.ops-dept-score{font-size:2rem;font-weight:900;color:#245b45;margin:.9rem 0 .65rem}.ops-dept-score small{display:block;font-size:.58rem;letter-spacing:.1em;color:#64748b}.ops-department-award button{background:#173b30!important;color:#fff!important;border:0!important;font-weight:700}@media(max-width:650px){.ops-awards-heading{align-items:flex-start;flex-direction:column}}`}</style>
       <div className="ops-overview-heading">
         <div>
           <span className="ops-eyebrow">OPERATIONS CENTER</span>
@@ -252,17 +268,21 @@ export default function Overview() {
         <img className="ops-hero-logo" src={`${import.meta.env.BASE_URL}AHBA%20LOGO%20TRANSPARENT.png`} alt="AHBA Development" />
       </div>
 
-      <div className="ops-top-team-banner">
-        <div><span>MONTHLY INSTALLATION LEADER</span><h2>{topTeam ? topTeam.code + " — Top Completed Team" : "Top completed team"}</h2><p>{topTeam ? topTeam.name + " · " + new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"}) : loading ? "Calculating team performance…" : "No completed work orders recorded this month."}</p>
-          {topTeam && <button className="btn" type="button" onClick={() => {
-            const p = window.open("", "_blank", "width=900,height=1100"); if (!p) return;
-            const period = new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"}).toUpperCase();
-            const html = ["<!doctype html><html><head><title>AHBA Team Excellence Award</title><style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#102d25;color:white}.poster{height:297mm;width:210mm;padding:22mm;display:flex;text-align:center}.frame{border:4px solid #f0d995;width:100%;padding:18mm 12mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(145deg,#102d25,#1c5943 62%,#b38a3d)}.brand{font-size:16pt;letter-spacing:.2em;color:#f0d995;font-weight:800}.award{font-size:21pt;letter-spacing:.2em;font-weight:900}.team{font-size:43pt;font-weight:900;margin:12mm 0 4mm}.name{font-size:19pt;color:#f0d995}.count{font-size:66pt;font-weight:900;color:#ffe6a4}.caption{font-size:15pt;letter-spacing:.15em}.period{font-size:16pt;margin-top:8mm}.footer{font-size:11pt}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><main class=poster><div class=frame><div class=brand>AHBA DEVELOPMENT</div><div><div class=award>TEAM EXCELLENCE AWARD</div><div class=team>","", "</div><div class=name>","</div></div><div><div class=count>","</div><div class=caption>COMPLETED WORK ORDERS</div><div class=period>TOP INSTALLATION TEAM · ","</div></div><div class=footer>In recognition of outstanding installation performance</div></div></main><script>window.onload=()=>window.print()</script></body></html>"];
-            const doc = html[0] + topTeam.code + html[2] + topTeam.name + html[3] + topTeam.completed.toLocaleString() + html[4] + period + html[5];
-            p.document.write(doc); p.document.close();
-          }}>Print award poster ↗</button>}
-        </div><strong>{topTeam ? topTeam.completed.toLocaleString() : "—"}<small>COMPLETED WORK ORDERS</small></strong>
-      </div>
+      <section className="ops-department-awards">
+        <div className="ops-awards-heading"><div><span>MONTHLY TEAM RECOGNITION</span><h2>Department champions</h2><p>Leading team in each department · {new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'})}</p></div><span className="ops-award-period">MONTH TO DATE</span></div>
+        {loading && topTeams.length === 0 ? <p>Calculating department leaders…</p> : topTeams.length === 0 ? <p>No completed work orders recorded for active departments this month.</p> :
+          <div className="ops-department-award-grid">{topTeams.map(team => <article className="ops-department-award" key={team.departmentCode}>
+            <div className="ops-dept-label">{team.departmentName} · {team.departmentCode}</div><h3>{team.code}</h3><p>{team.name}</p>
+            <div className="ops-dept-score">{team.completed.toLocaleString()}<small>COMPLETED WORK ORDERS</small></div>
+            <button className="btn" type="button" onClick={() => {
+              const p = window.open('', '_blank', 'width=900,height=1100'); if (!p) return
+              const period = new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'}).toUpperCase()
+              const safe = (value:string) => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] ?? char))
+              const doc = '<!doctype html><html><head><title>AHBA Department Champion Award</title><style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#102d25;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.poster{width:210mm;height:297mm;padding:22mm;display:flex;text-align:center}.frame{border:4px solid #f0d995;width:100%;padding:18mm 12mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(145deg,#102d25,#1c5943 62%,#b38a3d)}.brand{font-size:16pt;letter-spacing:.2em;color:#f0d995;font-weight:800}.award{font-size:19pt;letter-spacing:.18em;font-weight:900}.dept{font-size:16pt;color:#f0d995;margin-top:10mm}.team{font-size:40pt;font-weight:900;margin:8mm 0 4mm;overflow-wrap:anywhere}.name{font-size:18pt;color:#f0d995}.count{font-size:66pt;font-weight:900;color:#ffe6a4}.caption{font-size:14pt;letter-spacing:.12em}.period{font-size:15pt;margin-top:8mm}.footer{font-size:11pt}</style></head><body><main class="poster"><div class="frame"><div class="brand">AHBA DEVELOPMENT</div><div><div class="award">DEPARTMENT TEAM EXCELLENCE AWARD</div><div class="dept">'+safe(team.departmentName)+' · '+safe(team.departmentCode)+'</div><div class="team">'+safe(team.code)+'</div><div class="name">'+safe(team.name)+'</div></div><div><div class="count">'+team.completed.toLocaleString()+'</div><div class="caption">COMPLETED WORK ORDERS</div><div class="period">DEPARTMENT CHAMPION · '+period+'</div></div><div class="footer">In recognition of outstanding installation performance</div></div></main><script>window.onload=()=>window.print()</script></body></html>'
+              p.document.write(doc); p.document.close()
+            }}>Print department poster ↗</button>
+          </article>)}</div>}
+      </section>
       <div className="ops-section-heading">
         <div>
           <h2>Performance snapshot</h2>
