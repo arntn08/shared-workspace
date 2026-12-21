@@ -7,10 +7,12 @@ import Tally from '../pages/Tally'
 import HrTeamSchedule from '../pages/HrTeamSchedule'
 import { HrWeeklyTeamReports } from './HrLayout'
 import { WorkforceMap } from '../pages/WorkforceLocation'
+import QAReports from '../pages/QAReports'
 
 const links: [string, string, string, string][] = [
   ['/', 'Project activities', 'calendar-check', 'Coordination'],
   ['/tally', 'Installation Tally', 'tally', 'Operations'],
+  ['/qa-reports', 'QA Reports', 'chart', 'Operations'],
   ['/schedule', 'Team Schedule', 'schedule', 'Operations'],
   ['/weekly-reports', 'Weekly Team Reports', 'chart', 'Operations'],
   ['/workforce-map', 'Live Workforce Map', 'map-pin', 'Operations']
@@ -41,6 +43,7 @@ export default function ProjectCoordinatorLayout() {
       <div className="ops-page employee-ops-page"><Routes>
         <Route path="/" element={<ProjectActivities coordinator/>}/>
         <Route path="/tally" element={<Tally/>}/>
+        <Route path="/qa-reports" element={<QAReports/>}/>
         <Route path="/schedule" element={<HrTeamSchedule/>}/>
         <Route path="/weekly-reports" element={<HrWeeklyTeamReports/>}/>
         <Route path="/workforce-map" element={<WorkforceMap/>}/>
