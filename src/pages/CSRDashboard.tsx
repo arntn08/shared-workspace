@@ -17,7 +17,7 @@ export default function CSRDashboard(){
  const load=async()=>{
   if(!profile)return
   setLoading(true);setError('')
-  const {data,error}=await supabase.from('csr_daily_inputs').select('*').eq('user_id',profile.id).gte('report_date',monthStart(date)).lte('report_date',date).order('report_date',{ascending:false})
+  const {data,error}=await supabase.from('csr_daily_inputs').select('*').eq('user_id',profile.id).gte('report_date',monthStart(date)).lte('report_date',date.slice(0,7)+'-'+new Date(Number(date.slice(0,4)),Number(date.slice(5,7)),0).getDate()).order('report_date',{ascending:false})
   if(error)setError(error.message)
   setRows((data??[]) as DailyRow[]);setLoading(false)
  }
