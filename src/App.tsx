@@ -9,6 +9,7 @@ import HrLayout from './components/HrLayout'
 import ARLayout from './components/ARLayout'
 import TeamLeaderLayout from './components/TeamLeaderLayout'
 import ProjectCoordinatorLayout from './components/ProjectCoordinatorLayout'
+import CSRLayout from './components/CSRLayout'
 
 function Gate() {
   const { session, profile, loading, signOut } = useAuth()
@@ -53,6 +54,7 @@ function Gate() {
   if (!leaderCheck) return <div className="employee-shell"><p className="muted">Checking account access…</p></div>
   if (profile.role === 'owner' || profile.role === 'editor') return <OwnerLayout />
   if (profile.role === 'hr') return <HrLayout />
+  if (profile.teams?.includes('CSR')) return <CSRLayout />
   return teamLeader ? <TeamLeaderLayout /> : projectCoordinator ? <ProjectCoordinatorLayout /> : profile.role === 'ar_encoder' ? <ARLayout /> : <EmployeeLayout />
 }
 
