@@ -21,6 +21,7 @@ type Team = {
   active: boolean
 }
 
+type QADailyRow = { report_date:string; team_code:string; source_team_label:string; attendance_status:string|null; jo_loaded:number; jo_visited:number; reported_total_visited:number }
 type QAMonthlyRow = { id:string; report_month:string; team_code:string; source_team_label:string; jo_loaded:number; jo_visited:number; report_total_visited:number|null; discrepancy_note:string|null }
 
 type RosterRow = { team?: string | null; code?: string | null; team_code?: string | null; jo_mob?: string | null }
@@ -153,7 +154,10 @@ export default function Tally() {
   const selectedDepartmentCode = departments.find(item => item.id === departmentId)?.code ?? ''
   const [qaRows, setQaRows] = useState<QAMonthlyRow[]>([])
   const [qaLoading, setQaLoading] = useState(false)
+  const [qaDailyRows, setQaDailyRows] = useState<QADailyRow[]>([])
+  const [qaDailyLoading, setQaDailyLoading] = useState(false)
   const [qaError, setQaError] = useState('')
+  const [qaWeekOffset, setQaWeekOffset] = useState(0)
   const [month, setMonth] = useState(getCurrentMonth)
   useEffect(() => {
     let live = true
@@ -169,6 +173,22 @@ export default function Tally() {
       })
     return () => { live = false }
   }, [])
+  useEffect(() => {
+    let live = true
+    const [year, monthNumber] = month.split('-').map(Number)
+    const lastDay = new Date(year, monthNumber, 0).getDate()
+    setQaDailyLoading(true)
+    supabase.from('qa_daily_reports').select('report_date,team_code,source_team_label,attendance_status,jo_loaded,jo_visited,reported_total_visited')
+      .gte('report_date', `${month}-01`).lte('report_date', `${month}-${String(lastDay).padStart(2, '0')}`)
+      .order('report_date').order('team_code')
+      .then(({ data, error }) => {
+        if (!live) return
+        if (error) setQaError(error.message)
+        else setQaDailyRows((data ?? []) as QADailyRow[])
+        setQaDailyLoading(false)
+      })
+    return () => { live = false }
+  }, [month])
   const [weekOffset, setWeekOffset] = useState(() => {
     const today = formatDate(new Date())
     return getMonthWeekRanges(getCurrentMonth()).findIndex(range => today >= range.start && today <= range.end)
@@ -1413,6 +1433,17 @@ export default function Tally() {
           scrollbar-gutter: stable;
         }
 
+        .tally-page .qa-daily-table { width:max-content; min-width:100%; table-layout:auto; font-size:.76rem; }
+        .tally-page .qa-daily-table thead th { min-width:58px; padding:.45rem .25rem; font-size:.72rem; }
+        .tally-page .qa-daily-table thead th:first-child,
+        .tally-page .qa-daily-table tbody th:first-child { min-width:150px; width:150px; white-space:normal; }
+        .tally-page .qa-daily-table thead th:nth-last-child(-n+2) { min-width:70px; }
+        .tally-page .qa-daily-table tbody td { min-width:58px; height:46px; padding:3px 2px; }
+        .tally-page .qa-daily-table tbody th { padding:.45rem .55rem; }
+        .tally-page .qa-daily-table tbody tr.tally-total-installed-row > th,
+        .tally-page .qa-daily-table tbody tr.tally-total-installed-row > td { bottom:42px; }
+        .tally-page .qa-daily-table tbody tr.tally-teams-present-row > th,
+        .tally-page .qa-daily-table tbody tr.tally-teams-present-row > td { bottom:0; }
         .tally-page .qa-count-table {
           width: 100%;
           min-width: 720px;
@@ -1929,11 +1960,11 @@ export default function Tally() {
         <div className="page-head">
           <div>
             <h1>QA Counted Report</h1>
-            <p className="muted" style={{margin:0}}>Job orders loaded and visited · source: QA ATTENDANCE 2026 workbook</p>
+            <p className="muted" style={{margin:0}}>Daily JO Loaded and JO Visited · source: QA ATTENDANCE 2026 workbook</p>
           </div>
           <div style={{display:'flex',gap:'.5rem',alignItems:'center',flexWrap:'wrap'}}>
             <label>Report month
-              <select value={month} onChange={event=>setMonth(event.target.value)}>
+              <select value={month} onChange={event=>{setMonth(event.target.value);setQaWeekOffset(0)}}>
                 <option value="2026-11">November 2026</option>
                 <option value="2026-12">December 2026</option>
               </select>
@@ -1942,33 +1973,88 @@ export default function Tally() {
           </div>
         </div>
         {qaError && <div className="notice error">{qaError}</div>}
-        {qaLoading ? <div className="card"><p className="muted">Loading QA counts…</p></div> : (() => {
-          const reportRows = qaRows.filter(row=>row.report_month.startsWith(month))
-          const loaded = reportRows.reduce((sum,row)=>sum+Number(row.jo_loaded||0),0)
-          const visited = reportRows.reduce((sum,row)=>sum+Number(row.jo_visited||0),0)
-          const reported = reportRows[0]?.report_total_visited ?? (month==='2026-11'?313:150)
+        {qaLoading || qaDailyLoading ? <div className="card"><p className="muted">Loading QA daily counts…</p></div> : (() => {
+          const reportRows = qaRows.filter(row=>row.report_month.startsWith(month)).sort((a,b)=>a.team_code.localeCompare(b.team_code))
+          const monthDatesLocal = getMonthDates(month)
+          const weekRanges = getMonthWeekRanges(month)
+          const week = weekRanges[Math.min(Math.max(qaWeekOffset,0),weekRanges.length-1)]
+          const weekDates = monthDatesLocal.filter(date=>date>=week.start && date<=week.end)
+          const detailRows = qaDailyRows.filter(row=>row.team_code!=='__TOTAL__')
+          const totalRows = qaDailyRows.filter(row=>row.team_code==='__TOTAL__')
+          const recordByKey = new Map(detailRows.map(row=>[`${row.team_code}|${row.report_date}`,row]))
+          const reportedByDate = new Map(totalRows.map(row=>[row.report_date,Number(row.reported_total_visited||0)]))
+          const getDaily = (teamCode:string,date:string) => recordByKey.get(`${teamCode}|${date}`)
+          const sumMetric = (teamCode:string| null, datesToSum:string[], metric:'jo_loaded'|'jo_visited') =>
+            datesToSum.reduce((sum,date)=>sum+(teamCode ? Number(getDaily(teamCode,date)?.[metric]||0) : detailRows.filter(row=>row.report_date===date).reduce((v,row)=>v+Number(row[metric]||0),0)),0)
+          const loaded = sumMetric(null,monthDatesLocal,'jo_loaded')
+          const visited = sumMetric(null,monthDatesLocal,'jo_visited')
+          const reported = monthDatesLocal.reduce((sum,date)=>sum+(reportedByDate.get(date)||0),0)
           const gap = visited-reported
+          const weeklyLoaded = sumMetric(null,weekDates,'jo_loaded')
+          const weeklyVisited = sumMetric(null,weekDates,'jo_visited')
+          const teamDailyTotals = (date:string) => ({
+            loaded:sumMetric(null,[date],'jo_loaded'),
+            visited:sumMetric(null,[date],'jo_visited')
+          })
+          const teamWTD = (teamCode:string,metric:'jo_loaded'|'jo_visited')=>sumMetric(teamCode,weekDates,metric)
+          const teamMTD = (teamCode:string,metric:'jo_loaded'|'jo_visited')=>sumMetric(teamCode,monthDatesLocal,metric)
+          const teamLabel = (teamCode:string)=>reportRows.find(row=>row.team_code===teamCode)?.source_team_label ?? detailRows.find(row=>row.team_code===teamCode)?.source_team_label ?? ''
+          const present = (date:string)=>new Set(detailRows.filter(row=>row.report_date===date && (Number(row.jo_loaded)>0 || Number(row.jo_visited)>0)).map(row=>row.team_code)).size
           return <>
-            <div className="tally-summary" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:'.65rem',marginBottom:'.8rem'}}>
-              <div className="tally-summary-card"><div className="muted">JO Loaded</div><div className="tally-summary-number">{loaded.toLocaleString()}</div><div className="muted">{month==='2026-11'?'November':'December'} 2026</div></div>
-              <div className="tally-summary-card"><div className="muted">JO Visited · team detail</div><div className="tally-summary-number">{visited.toLocaleString()}</div><div className="muted">Sum of individual team records</div></div>
-              <div className="tally-summary-card"><div className="muted">Workbook reported visits</div><div className="tally-summary-number">{reported.toLocaleString()}</div><div className="muted">{gap?gap+' visit difference to review':'Reconciled'}</div></div>
+            <div className="tally-live-summary" style={{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}}>
+              <div className="tally-summary-card"><div className="muted">JO Loaded · MTD</div><div className="tally-summary-number">{loaded.toLocaleString()}</div><small className="muted">Individual team daily records</small></div>
+              <div className="tally-summary-card"><div className="muted">JO Visited · team detail</div><div className="tally-summary-number">{visited.toLocaleString()}</div><small className="muted">Sum of daily team entries</small></div>
+              <div className="tally-summary-card"><div className="muted">Workbook daily total</div><div className="tally-summary-number">{reported.toLocaleString()}</div><small className="muted">{gap ? `${gap} visit difference to review` : 'Reconciled'}</small></div>
             </div>
             <div className="card tally-weekly-board">
-              <div className="tally-edit-banner">
-                <div><h2>QA — {month==='2026-11'?'November':'December'} 2026</h2><p>Team counted report · historical workbook labels retained</p></div>
+              <div className="tally-edit-banner" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'.75rem',flexWrap:'wrap'}}>
+                <div><h2>QA — {month==='2026-11'?'November':'December'} 2026</h2><p>Daily team count · loaded / visited · historical workbook labels retained</p></div>
+                <div style={{display:'flex',alignItems:'center',gap:'.4rem'}}>
+                  <button type="button" className="btn" aria-label="Previous QA week" disabled={qaWeekOffset<=0} onClick={()=>setQaWeekOffset(v=>Math.max(0,v-1))}>←</button>
+                  <span style={{fontSize:'.78rem',fontWeight:750,whiteSpace:'nowrap'}}>{new Date(week.start+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})} – {new Date(week.end+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>
+                  <button type="button" className="btn" aria-label="Next QA week" disabled={qaWeekOffset>=weekRanges.length-1} onClick={()=>setQaWeekOffset(v=>Math.min(weekRanges.length-1,v+1))}>→</button>
+                </div>
               </div>
-              <div className="tally-scroll tally-desktop-table" role="region" aria-label="QA monthly counted report table" tabIndex={0}>
-                <table className="tally-table qa-count-table">
-                  <colgroup><col style={{width:"100px"}}/><col/><col style={{width:"150px"}}/><col style={{width:"150px"}}/></colgroup>
-                  <thead><tr><th>Team</th><th>Source workbook label</th><th>JO Loaded</th><th>JO Visited</th></tr></thead>
-                  <tbody>{reportRows.map(row=><tr key={row.id}><th scope="row">{row.team_code}</th><td>{row.source_team_label}</td><td>{Number(row.jo_loaded).toLocaleString()}</td><td>{Number(row.jo_visited).toLocaleString()}</td></tr>)}</tbody>
-                  <tfoot><tr><th colSpan={2}>TOTAL · TEAM DETAIL</th><th>{loaded.toLocaleString()}</th><th>{visited.toLocaleString()}</th></tr></tfoot>
+              <div className="tally-scroll" role="region" aria-label="QA daily counted report table" tabIndex={0}>
+                <table className="tally-table qa-daily-table">
+                  <thead><tr>
+                    <th>QA Team / Source label</th>
+                    {monthDatesLocal.map(date=><th key={date}><span style={{display:'block',fontSize:'.65rem',opacity:.75}}>{new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</span>{Number(date.slice(8))}</th>)}
+                    <th title="Selected week total">WTD</th><th title="Month to date">MTD</th>
+                  </tr></thead>
+                  <tbody>
+                    {reportRows.map(row=><tr key={row.team_code}>
+                      <th scope="row"><strong>{row.team_code}</strong><span style={{display:'block',fontSize:'.68rem',fontWeight:500,opacity:.78,whiteSpace:'normal'}}>{teamLabel(row.team_code)}</span></th>
+                      {monthDatesLocal.map(date=>{
+                        const daily=getDaily(row.team_code,date)
+                        const load=Number(daily?.jo_loaded||0), visit=Number(daily?.jo_visited||0)
+                        return <td key={date} title={`${row.team_code} · ${date} · ${teamLabel(row.team_code)}`} style={{minWidth:62}}>
+                          <span style={{display:'block',fontSize:'.69rem',fontWeight:800,color:'#176b43'}}>L {load}</span>
+                          <span style={{display:'block',fontSize:'.69rem',fontWeight:800,color:'#315b8b'}}>V {visit}</span>
+                        </td>
+                      })}
+                      <td><strong style={{display:'block',fontSize:'.68rem',color:'#176b43'}}>L {teamWTD(row.team_code,'jo_loaded')}</strong><strong style={{display:'block',fontSize:'.68rem',color:'#315b8b'}}>V {teamWTD(row.team_code,'jo_visited')}</strong></td>
+                      <td><strong style={{display:'block',fontSize:'.68rem',color:'#176b43'}}>L {teamMTD(row.team_code,'jo_loaded')}</strong><strong style={{display:'block',fontSize:'.68rem',color:'#315b8b'}}>V {teamMTD(row.team_code,'jo_visited')}</strong></td>
+                    </tr>)}
+                    <tr className="tally-total-installed-row">
+                      <th scope="row">TOTAL LOADED / VISITED</th>
+                      {monthDatesLocal.map(date=>{const total=teamDailyTotals(date);return <td key={date}><strong style={{display:'block',fontSize:'.68rem'}}>L {total.loaded}</strong><strong style={{display:'block',fontSize:'.68rem'}}>V {total.visited}</strong></td>})}
+                      <td><strong style={{display:'block',fontSize:'.68rem'}}>L {weeklyLoaded}</strong><strong style={{display:'block',fontSize:'.68rem'}}>V {weeklyVisited}</strong></td>
+                      <td><strong style={{display:'block',fontSize:'.68rem'}}>L {loaded}</strong><strong style={{display:'block',fontSize:'.68rem'}}>V {visited}</strong></td>
+                    </tr>
+                    <tr className="tally-teams-present-row">
+                      <th scope="row">TEAMS PRESENT</th>
+                      {monthDatesLocal.map(date=><td key={date}><strong>{present(date)}</strong></td>)}
+                      <td><strong>{new Set(detailRows.filter(row=>weekDates.includes(row.report_date)&&(Number(row.jo_loaded)>0||Number(row.jo_visited)>0)).map(row=>row.team_code)).size}</strong></td>
+                      <td><strong>{new Set(detailRows.filter(row=>Number(row.jo_loaded)>0||Number(row.jo_visited)>0).map(row=>row.team_code)).size}</strong></td>
+                    </tr>
+                  </tbody>
                 </table>
               </div>
+              <p className="tally-note">Each daily cell shows JO Loaded (L) and JO Visited (V). WTD follows the selected calendar week; MTD covers the full selected month. Teams Present counts teams with at least one loaded or visited JO that day.</p>
             </div>
-            {gap>0 && <div className="notice warning"><strong>Needs review — {gap} visits discrepancy.</strong> The workbook grand total is {reported}, while team details total {visited}. December’s 10 visits from Marvel Manzo on December 1 are present in team detail but omitted from the daily grand-total row. Source values are preserved.</div>}
-            <p className="muted" style={{fontSize:'.78rem'}}>Historical roster labels are shown as recorded in the workbook; they are not reassigned to the current roster without supporting records. QAS05 has no activity row in this source summary.</p>
+            {gap!==0 && <div className="notice warning"><strong>Needs review — {gap} visits discrepancy.</strong> Team daily detail totals {visited}, while the workbook daily grand-total row adds up to {reported}. The source values are preserved separately.</div>}
+            <p className="muted" style={{fontSize:'.78rem'}}>Historical team labels remain exactly as recorded in the workbook. November includes QAS04 / Reynaldo Magallanes with no JO counts; December QAS04 is recorded as “Team 09 - Bolivar / Tagalog”. QAS05 has no source activity row.</p>
           </>
         })()}
       </> : <>
