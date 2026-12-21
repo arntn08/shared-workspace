@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import * as XLSX from 'xlsx'
 import ExcelJS from 'exceljs'
 import { jsPDF } from 'jspdf'
+import QAReports from './QAReports'
 
 type Department = {
   id: string
@@ -131,6 +132,7 @@ export default function Tally() {
   const { profile } = useAuth()
 
   const [isCoordinator, setIsCoordinator] = useState(false)
+  const [activeSection, setActiveSection] = useState<'installations' | 'qa'>('installations')
   useEffect(() => {
     let live = true
     if (!profile?.active || !profile.id) { setIsCoordinator(false); return }
@@ -1873,6 +1875,11 @@ export default function Tally() {
       .tally-page .tally-total-loads-table thead th { white-space:nowrap !important; overflow:visible; }
       `}</style>
 
+      <div className="card" style={{display:'flex',gap:'.55rem',padding:'.55rem',borderRadius:15,marginBottom:'1rem',flexWrap:'wrap'}} role="tablist" aria-label="Operations tally sections">
+        <button type="button" role="tab" aria-selected={activeSection==='installations'} className={activeSection==='installations'?'btn primary':'btn'} onClick={()=>setActiveSection('installations')}>Installation Tally</button>
+        {(isCoordinator || profile?.teams?.includes('QA')) && <button type="button" role="tab" aria-selected={activeSection==='qa'} className={activeSection==='qa'?'btn primary':'btn'} onClick={()=>setActiveSection('qa')}>QA Reports · Nov–Dec</button>}
+      </div>
+      {activeSection === 'qa' ? <QAReports/> : <>
       <div className="page-head">
         <div>
           <h1>Installation Tally</h1>
@@ -2506,6 +2513,7 @@ export default function Tally() {
       </div>
       </>
       )}
+      </>}
     </section>
   )
 }
