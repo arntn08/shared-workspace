@@ -1413,7 +1413,31 @@ export default function Tally() {
           scrollbar-gutter: stable;
         }
 
-        .tally-page .tally-table {
+        .tally-page .qa-count-table {
+          width: 100%;
+          min-width: 720px;
+          table-layout: fixed;
+        }
+        .tally-page .qa-count-table thead th,
+        .tally-page .qa-count-table tbody th,
+        .tally-page .qa-count-table tbody td,
+        .tally-page .qa-count-table tfoot th {
+          min-width: 0;
+          padding: .85rem 1rem;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .tally-page .qa-count-table thead th:first-child { min-width: 0; width: 100px; }
+        .tally-page .qa-count-table thead th:nth-child(2) { text-align: left; }
+        .tally-page .qa-count-table thead th:nth-child(n+3),
+        .tally-page .qa-count-table tbody td:nth-child(n+3),
+        .tally-page .qa-count-table tfoot th:nth-child(n+3) {
+          width: 150px;
+          text-align: right;
+          white-space: nowrap;
+        }
+        .tally-page .qa-count-table tbody td:nth-child(2) { text-align: left; }
+        .tally-page .qa-count-table {
           border-collapse: separate;
           border-spacing: 0;
           width: max-content;
@@ -1935,7 +1959,8 @@ export default function Tally() {
                 <div><h2>QA — {month==='2026-11'?'November':'December'} 2026</h2><p>Team counted report · historical workbook labels retained</p></div>
               </div>
               <div className="tally-scroll tally-desktop-table" role="region" aria-label="QA monthly counted report table" tabIndex={0}>
-                <table className="tally-table">
+                <table className="tally-table qa-count-table">
+                  <colgroup><col style={{width:"100px"}}/><col/><col style={{width:"150px"}}/><col style={{width:"150px"}}/></colgroup>
                   <thead><tr><th>Team</th><th>Source workbook label</th><th>JO Loaded</th><th>JO Visited</th></tr></thead>
                   <tbody>{reportRows.map(row=><tr key={row.id}><th scope="row">{row.team_code}</th><td>{row.source_team_label}</td><td>{Number(row.jo_loaded).toLocaleString()}</td><td>{Number(row.jo_visited).toLocaleString()}</td></tr>)}</tbody>
                   <tfoot><tr><th colSpan={2}>TOTAL · TEAM DETAIL</th><th>{loaded.toLocaleString()}</th><th>{visited.toLocaleString()}</th></tr></tfoot>
