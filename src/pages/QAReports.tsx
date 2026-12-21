@@ -1,0 +1,34 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+type ReportRow = { id:string; report_month:string; team_code:string; source_team_label:string; jo_loaded:number; jo_visited:number; report_total_visited:number|null; discrepancy_note:string|null }
+const months = [{key:'2026-11',label:'November 2026'},{key:'2026-12',label:'December 2026'}]
+
+export default function QAReports() {
+  const [rows,setRows]=useState<ReportRow[]>([])
+  const [month,setMonth]=useState('2026-12')
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  useEffect(()=>{let live=true;supabase.from('qa_monthly_reports').select('*').gte('report_month','2026-11-01').lte('report_month','2026-12-01').order('team_code').then(({data,error})=>{if(!live)return;if(error)setError(error.message);setRows((data??[]) as ReportRow[]);setLoading(false)});return()=>{live=false}},[])
+  const currentRows=useMemo(()=>rows.filter(r=>r.report_month.startsWith(month)),[rows,month])
+  const loaded=currentRows.reduce((s,r)=>s+Number(r.jo_loaded||0),0)
+  const visited=currentRows.reduce((s,r)=>s+Number(r.jo_visited||0),0)
+  const reported=currentRows[0]?.report_total_visited ?? (month==='2026-11'?313:150)
+  const gap=visited-reported
+  return <section className="qa-report-page">
+    <style>{".qa-report-page{display:grid;gap:16px;color:var(--text)}.qa-report-hero{padding:26px;border-radius:22px;background:linear-gradient(118deg,#102c43,#164c65 62%,#147b70);color:#fff;box-shadow:0 14px 30px #123b5022}.qa-report-kicker{font-size:11px;font-weight:850;letter-spacing:.16em;color:#9fe7d6}.qa-report-hero h1{margin:8px 0 5px;font-size:clamp(25px,3vw,36px);letter-spacing:-.04em}.qa-report-hero p{margin:0;color:#d5e9ef}.qa-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.qa-tabs{display:flex;gap:8px;flex-wrap:wrap}.qa-tabs button,.qa-print{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:10px 14px;border-radius:12px;font:inherit;font-weight:750;cursor:pointer}.qa-tabs button.active{background:#123c53;color:white;border-color:#123c53}.qa-print{background:#147b70;color:white;border-color:#147b70}.qa-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.qa-metric,.qa-panel{padding:17px 18px;border:1px solid var(--border);border-radius:17px;background:var(--surface)}.qa-metric span{display:block;color:var(--muted);font-size:12px;font-weight:750}.qa-metric strong{display:block;margin-top:6px;font-size:clamp(25px,3vw,34px)}.qa-metric small{color:var(--muted);font-size:11px}.qa-panel h2{margin:0 0 4px;font-size:18px}.qa-panel p{margin:0 0 14px;color:var(--muted);font-size:13px}.qa-table-wrap{overflow-x:auto}.qa-table{width:100%;border-collapse:collapse;min-width:540px}.qa-table th,.qa-table td{padding:12px 10px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}.qa-table th{font-size:10px;text-transform:uppercase;color:var(--muted)}.qa-table .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}.qa-table tfoot td{font-weight:900}.qa-alert{display:flex;gap:12px;padding:16px;border:1px solid #e5a69c;border-radius:15px;background:#d94a3612}.qa-alert b{color:#b9382c}.qa-alert p{margin:4px 0 0;color:var(--muted);font-size:13px}.qa-note{padding:14px 16px;border-radius:14px;background:#71809614;color:var(--muted);font-size:12px;line-height:1.55}@media(max-width:650px){.qa-cards{grid-template-columns:1fr 1fr}.qa-report-hero{padding:21px}}@media print{.qa-tabs,.qa-print{display:none!important}.qa-report-hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}"} </style>
+    <header className="qa-report-hero"><span className="qa-report-kicker">AHBA DEVELOPMENT · OPERATIONS & QUALITY ASSURANCE</span><h1>QA Attendance & Activity Report</h1><p>Job orders loaded and visited · November–December 2026 · Source: QA ATTENDANCE 2026 workbook</p></header>
+    <div className="qa-toolbar"><div className="qa-tabs">{months.map(m=><button key={m.key} className={month===m.key?'active':''} onClick={()=>setMonth(m.key)}>{m.label}</button>)}</div><button className="qa-print" onClick={()=>window.print()}>Print report ↗</button></div>
+    {error&&<div className="notice error">{error}</div>}
+    {loading?<div className="qa-panel">Loading QA report…</div>:<>
+      <div className="qa-cards">
+        <article className="qa-metric"><span>JO LOADED</span><strong>{loaded.toLocaleString()}</strong><small>{month==='2026-11'?'November':'December'} 2026</small></article>
+        <article className="qa-metric"><span>JO VISITED · TEAM DETAIL</span><strong>{visited.toLocaleString()}</strong><small>Sum of individual team records</small></article>
+        <article className="qa-metric"><span>REPORT STATUS</span><strong style={{fontSize:gap?'20px':'25px',color:gap?'#b9382c':'#168452'}}>{gap?'Needs review':'Reconciled'}</strong><small>{gap?gap+' visits missing from grand total':'Daily and monthly totals match'}</small></article>
+      </div>
+      <section className="qa-panel"><h2>{month==='2026-11'?'November':'December'} 2026 · Team breakdown</h2><p>Historical names are preserved exactly as shown in the source workbook.</p><div className="qa-table-wrap"><table className="qa-table"><thead><tr><th>Team</th><th>Source workbook label</th><th style={{textAlign:'right'}}>JO loaded</th><th style={{textAlign:'right'}}>JO visited</th></tr></thead><tbody>{currentRows.map(r=><tr key={r.id}><td><strong>{r.team_code}</strong></td><td>{r.source_team_label}</td><td className="num">{r.jo_loaded.toLocaleString()}</td><td className="num">{r.jo_visited.toLocaleString()}</td></tr>)}</tbody><tfoot><tr><td colSpan={2}>TOTAL · TEAM DETAIL</td><td className="num">{loaded.toLocaleString()}</td><td className="num">{visited.toLocaleString()}</td></tr></tfoot></table></div></section>
+      {gap?<div className="qa-alert"><strong>!</strong><div><b>December discrepancy · {gap} visits</b><p>The workbook grand-total row reports {reported} visits, while individual team details add up to {visited}. The difference is Marvel Manzo’s 10 visits on December 1, omitted from the daily grand-total row. The team detail is displayed without silently changing the source total.</p></div></div>:<div className="qa-note"><strong>✓ November reconciles:</strong> individual team details match the reported total of 313 visits.</div>}
+      <div className="qa-note"><strong>Historical roster note:</strong> The workbook lists QAS03 as Nikko Estrope and November QAS04 as Reynaldo Magallanes. The current roster was later updated to QAS03 Lizarondo / Magallanes and QAS04 Tagalog / Bolivar. Historical labels are preserved rather than reassigned without supporting records. QAS05 has no activity row in this source summary.</div>
+    </>}
+  </section>
+}
