@@ -132,7 +132,6 @@ export default function Tally() {
   const { profile } = useAuth()
 
   const [isCoordinator, setIsCoordinator] = useState(false)
-  const [activeSection, setActiveSection] = useState<'installations' | 'qa'>('installations')
   useEffect(() => {
     let live = true
     if (!profile?.active || !profile.id) { setIsCoordinator(false); return }
@@ -150,6 +149,7 @@ export default function Tally() {
   const [expandedTeams, setExpandedTeams] = useState<Record<string, boolean>>({})
   const [teams, setTeams] = useState<Team[]>([])
   const [departmentId, setDepartmentId] = useState('')
+  const selectedDepartmentCode = departments.find(item => item.id === departmentId)?.code ?? ''
   const [month, setMonth] = useState(getCurrentMonth)
   const [weekOffset, setWeekOffset] = useState(() => {
     const today = formatDate(new Date())
@@ -1875,11 +1875,15 @@ export default function Tally() {
       .tally-page .tally-total-loads-table thead th { white-space:nowrap !important; overflow:visible; }
       `}</style>
 
-      <div className="card" style={{display:'flex',gap:'.55rem',padding:'.55rem',borderRadius:15,marginBottom:'1rem',flexWrap:'wrap'}} role="tablist" aria-label="Operations tally sections">
-        <button type="button" role="tab" aria-selected={activeSection==='installations'} className={activeSection==='installations'?'btn primary':'btn'} onClick={()=>setActiveSection('installations')}>Installation Tally</button>
-        {(isCoordinator || profile?.teams?.includes('QA')) && <button type="button" role="tab" aria-selected={activeSection==='qa'} className={activeSection==='qa'?'btn primary':'btn'} onClick={()=>setActiveSection('qa')}>QA Reports · Nov–Dec</button>}
+      <div className="card" style={{display:'flex',alignItems:'center',gap:'.75rem',padding:'.65rem .8rem',borderRadius:14,marginBottom:'1rem',flexWrap:'wrap'}}>
+        <label style={{fontWeight:750}}>Department
+          <select value={departmentId} onChange={event=>setDepartmentId(event.target.value)} style={{marginLeft:'.65rem',minWidth:220}}>
+            {departments.filter(item=>item.active).sort((a,b)=>a.code.localeCompare(b.code)).map(item=><option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}
+          </select>
+        </label>
+        <span className="muted" style={{fontSize:'.8rem'}}>Counted reports · {selectedDepartmentCode === 'QA' ? 'QA activity' : 'Installation performance'}</span>
       </div>
-      {activeSection === 'qa' ? <QAReports/> : <>
+      {selectedDepartmentCode === 'QA' ? <QAReports/> : <>
       <div className="page-head">
         <div>
           <h1>Installation Tally</h1>
@@ -2153,29 +2157,6 @@ export default function Tally() {
           </div>
 
           <div className="tally-toolbar">
-            <label>
-              Department
-              <select
-                value={departmentId}
-                onChange={event => setDepartmentId(event.target.value)}
-              >
-                {departments
-                  .filter(department => department.active)
-                  .sort((a, b) =>
-                    a.code === 'SLI'
-                      ? -1
-                      : b.code === 'SLI'
-                        ? 1
-                        : a.code.localeCompare(b.code)
-                  )
-                  .map(department => (
-                    <option key={department.id} value={department.id}>
-                      {department.code} — {department.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-
             <div>
               <label style={{ display: 'block', marginBottom: '0.4rem' }}>
                 Reporting week
