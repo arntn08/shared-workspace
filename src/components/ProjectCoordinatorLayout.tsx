@@ -8,11 +8,13 @@ import HrTeamSchedule from '../pages/HrTeamSchedule'
 import { HrWeeklyTeamReports } from './HrLayout'
 import { WorkforceMap } from '../pages/WorkforceLocation'
 import QAReports from '../pages/QAReports'
+import CSRMonitoring from '../pages/CSRMonitoring'
 
 const links: [string, string, string, string][] = [
   ['/', 'Project activities', 'calendar-check', 'Coordination'],
   ['/tally', 'Installation Tally', 'tally', 'Operations'],
   ['/qa-reports', 'QA Reports', 'chart', 'Operations'],
+  ['/csr-performance', 'CSR Performance', 'chart', 'Operations'],
   ['/schedule', 'Team Schedule', 'schedule', 'Operations'],
   ['/weekly-reports', 'Weekly Team Reports', 'chart', 'Operations'],
   ['/workforce-map', 'Live Workforce Map', 'map-pin', 'Operations']
@@ -44,6 +46,7 @@ export default function ProjectCoordinatorLayout() {
         <Route path="/" element={<ProjectActivities coordinator/>}/>
         <Route path="/tally" element={<Tally/>}/>
         <Route path="/qa-reports" element={<QAReports/>}/>
+        <Route path="/csr-performance" element={<CSRMonitoring/>}/>
         <Route path="/schedule" element={<HrTeamSchedule/>}/>
         <Route path="/weekly-reports" element={<HrWeeklyTeamReports/>}/>
         <Route path="/workforce-map" element={<WorkforceMap/>}/>
