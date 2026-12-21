@@ -5,7 +5,6 @@ import { useAuth } from '../lib/auth'
 import * as XLSX from 'xlsx'
 import ExcelJS from 'exceljs'
 import { jsPDF } from 'jspdf'
-import QAReports from './QAReports'
 
 type Department = {
   id: string
@@ -21,6 +20,8 @@ type Team = {
   name: string
   active: boolean
 }
+
+type QAMonthlyRow = { id:string; report_month:string; team_code:string; source_team_label:string; jo_loaded:number; jo_visited:number; report_total_visited:number|null; discrepancy_note:string|null }
 
 type RosterRow = { team?: string | null; code?: string | null; team_code?: string | null; jo_mob?: string | null }
 
@@ -150,7 +151,24 @@ export default function Tally() {
   const [teams, setTeams] = useState<Team[]>([])
   const [departmentId, setDepartmentId] = useState('')
   const selectedDepartmentCode = departments.find(item => item.id === departmentId)?.code ?? ''
+  const [qaRows, setQaRows] = useState<QAMonthlyRow[]>([])
+  const [qaLoading, setQaLoading] = useState(false)
+  const [qaError, setQaError] = useState('')
   const [month, setMonth] = useState(getCurrentMonth)
+  useEffect(() => {
+    let live = true
+    setQaLoading(true)
+    supabase.from('qa_monthly_reports').select('*')
+      .gte('report_month', '2026-11-01').lte('report_month', '2026-12-01')
+      .order('team_code')
+      .then(({ data, error }) => {
+        if (!live) return
+        if (error) setQaError(error.message)
+        else setQaRows((data ?? []) as QAMonthlyRow[])
+        setQaLoading(false)
+      })
+    return () => { live = false }
+  }, [])
   const [weekOffset, setWeekOffset] = useState(() => {
     const today = formatDate(new Date())
     return getMonthWeekRanges(getCurrentMonth()).findIndex(range => today >= range.start && today <= range.end)
@@ -1883,7 +1901,52 @@ export default function Tally() {
         </label>
         <span className="muted" style={{fontSize:'.8rem'}}>Counted reports · {selectedDepartmentCode === 'QA' ? 'QA activity' : 'Installation performance'}</span>
       </div>
-      {selectedDepartmentCode === 'QA' ? <QAReports/> : <>
+      {selectedDepartmentCode === 'QA' ? <>
+        <div className="page-head">
+          <div>
+            <h1>QA Counted Report</h1>
+            <p className="muted" style={{margin:0}}>Job orders loaded and visited · source: QA ATTENDANCE 2026 workbook</p>
+          </div>
+          <div style={{display:'flex',gap:'.5rem',alignItems:'center',flexWrap:'wrap'}}>
+            <label>Report month
+              <select value={month} onChange={event=>setMonth(event.target.value)}>
+                <option value="2026-11">November 2026</option>
+                <option value="2026-12">December 2026</option>
+              </select>
+            </label>
+            <button type="button" className="btn" onClick={()=>window.print()}>Print report</button>
+          </div>
+        </div>
+        {qaError && <div className="notice error">{qaError}</div>}
+        {qaLoading ? <div className="card"><p className="muted">Loading QA counts…</p></div> : (() => {
+          const reportRows = qaRows.filter(row=>row.report_month.startsWith(month))
+          const loaded = reportRows.reduce((sum,row)=>sum+Number(row.jo_loaded||0),0)
+          const visited = reportRows.reduce((sum,row)=>sum+Number(row.jo_visited||0),0)
+          const reported = reportRows[0]?.report_total_visited ?? (month==='2026-11'?313:150)
+          const gap = visited-reported
+          return <>
+            <div className="tally-summary" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:'.65rem',marginBottom:'.8rem'}}>
+              <div className="tally-summary-card"><div className="muted">JO Loaded</div><div className="tally-summary-number">{loaded.toLocaleString()}</div><div className="muted">{month==='2026-11'?'November':'December'} 2026</div></div>
+              <div className="tally-summary-card"><div className="muted">JO Visited · team detail</div><div className="tally-summary-number">{visited.toLocaleString()}</div><div className="muted">Sum of individual team records</div></div>
+              <div className="tally-summary-card"><div className="muted">Workbook reported visits</div><div className="tally-summary-number">{reported.toLocaleString()}</div><div className="muted">{gap?gap+' visit difference to review':'Reconciled'}</div></div>
+            </div>
+            <div className="card tally-weekly-board">
+              <div className="tally-edit-banner">
+                <div><h2>QA — {month==='2026-11'?'November':'December'} 2026</h2><p>Team counted report · historical workbook labels retained</p></div>
+              </div>
+              <div className="tally-scroll tally-desktop-table" role="region" aria-label="QA monthly counted report table" tabIndex={0}>
+                <table className="tally-table">
+                  <thead><tr><th>Team</th><th>Source workbook label</th><th>JO Loaded</th><th>JO Visited</th></tr></thead>
+                  <tbody>{reportRows.map(row=><tr key={row.id}><th scope="row">{row.team_code}</th><td>{row.source_team_label}</td><td>{Number(row.jo_loaded).toLocaleString()}</td><td>{Number(row.jo_visited).toLocaleString()}</td></tr>)}</tbody>
+                  <tfoot><tr><th colSpan={2}>TOTAL · TEAM DETAIL</th><th>{loaded.toLocaleString()}</th><th>{visited.toLocaleString()}</th></tr></tfoot>
+                </table>
+              </div>
+            </div>
+            {gap>0 && <div className="notice warning"><strong>Needs review — {gap} visits discrepancy.</strong> The workbook grand total is {reported}, while team details total {visited}. December’s 10 visits from Marvel Manzo on December 1 are present in team detail but omitted from the daily grand-total row. Source values are preserved.</div>}
+            <p className="muted" style={{fontSize:'.78rem'}}>Historical roster labels are shown as recorded in the workbook; they are not reassigned to the current roster without supporting records. QAS05 has no activity row in this source summary.</p>
+          </>
+        })()}
+      </> : <>
       <div className="page-head">
         <div>
           <h1>Installation Tally</h1>
