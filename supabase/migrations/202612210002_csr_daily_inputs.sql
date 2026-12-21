@@ -30,3 +30,12 @@ create policy csr_daily_update on public.csr_daily_inputs for update to authenti
   user_id=(select auth.uid()) and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.active=true and p.teams @> array['CSR']::text[])
 );
 grant select, insert, update on public.csr_daily_inputs to authenticated;
+
+-- Coordinators may see only the active CSR roster for their monitoring view.
+drop policy if exists "coordinator reads csr roster" on public.profiles;
+create policy "coordinator reads csr roster" on public.profiles for select to authenticated using (
+  active=true and teams @> array['CSR']::text[] and exists (
+    select 1 from public.project_coordinator_access c
+    where c.user_id=(select auth.uid()) and c.active=true
+  )
+);
