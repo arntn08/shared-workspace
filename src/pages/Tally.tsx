@@ -883,7 +883,9 @@ export default function Tally() {
     return !query || item.team.code.toLowerCase().includes(query) || item.team.name.toLowerCase().includes(query)
   }).sort((a, b) => totalLoadsSort === 'high-low'
     ? b.total - a.total || a.team.code.localeCompare(b.team.code)
-    : a.total - b.total || a.team.code.localeCompare(b.team.code)),
+    : totalLoadsSort === 'low-high'
+      ? a.total - b.total || a.team.code.localeCompare(b.team.code)
+      : a.team.code.localeCompare(b.team.code, undefined, { numeric: true, sensitivity: 'base' })),
   [activeTeams, monthLoads, totalLoadsSearch, totalLoadsSort])
 
   function importedCount(teamId: string, date: string) {
