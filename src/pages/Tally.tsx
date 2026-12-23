@@ -1869,58 +1869,40 @@ export default function Tally() {
           .tally-page .tally-workspace-layout {
             flex: 1 1 auto;
             min-height: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 188px;
+            grid-template-rows: minmax(0, 1fr);
+            gap: 8px;
             align-items: stretch;
           }
           .tally-page .tally-workspace-layout > .tally-department-summary {
-            order: 0;
-            display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
+            grid-column: 2;
+            grid-row: 1;
+            display: flex;
+            flex-direction: column;
             gap: 7px;
             margin: 0;
             min-width: 0;
-            flex: 0 0 auto;
+            align-self: start;
           }
           .tally-page .tally-workspace-layout > .tally-weekly-board {
-            order: 1;
-            min-width: 0;
-            flex: 1 1 auto;
-            min-height: 0;
-            height: auto;
-          }
-          .tally-page .tally-department-summary-card {
-            display: grid;
-            grid-template-columns: minmax(0,1fr) auto;
-            grid-template-rows: auto auto;
-            align-items: center;
-            column-gap: 10px;
-            padding: 7px 11px !important;
-            min-height: 48px;
-            border-radius: 9px;
-            background: linear-gradient(145deg,var(--tally-card),var(--tally-soft));
-          }
-          .tally-page .tally-department-summary-card > .muted:first-child {
             grid-column: 1;
             grid-row: 1;
-            font-size: .66rem !important;
-            line-height: 1.15;
+            min-width: 0;
+            height: 100%;
+          }
+          .tally-page .tally-department-summary-card {
+            padding: 11px 12px !important;
+            min-height: 76px;
+            border-radius: 10px;
+            background: linear-gradient(145deg,var(--tally-card),var(--tally-soft));
           }
           .tally-page .tally-department-summary-card > .tally-summary-number {
-            grid-column: 2;
-            grid-row: 1 / span 2;
-            font-size: 1.25rem;
-            line-height: 1;
-            margin: 0;
-          }
-          .tally-page .tally-department-summary-card > .muted:last-child {
-            grid-column: 1;
-            grid-row: 2;
-            font-size: .58rem !important;
+            font-size: 1.55rem;
             line-height: 1.1;
-            margin-top: 2px;
+            margin: 5px 0 2px;
           }
+          .tally-page .tally-department-summary-card > .muted { font-size: .7rem !important; }
           .tally-page .tally-summary-card { box-shadow: none; }
           .tally-page .notice { flex: 0 0 auto; margin: 0; padding: 5px 8px; font-size: .72rem; }
         }
