@@ -893,6 +893,18 @@ export default function Tally() {
     ).length
   }
 
+  function importedStatusCount(teamId: string, date: string, status: string) {
+    return uniqueImportedLoads.filter(row =>
+      row.team_id === teamId &&
+      row.work_date === date &&
+      String(row.status).trim().toUpperCase() === status
+    ).length
+  }
+
+  function dailyStatusTotal(date: string, status: string) {
+    return activeTeams.reduce((sum, team) => sum + importedStatusCount(team.id, date, status), 0)
+  }
+
   function getCount(teamId: string, date: string) {
     const key = `${teamId}|${date}`
     return Object.prototype.hasOwnProperty.call(tallyOverrides, key)
@@ -2520,10 +2532,7 @@ export default function Tally() {
                     </th>
                   ))}
                   <th title="Week-to-Date">WTD</th>
-                  <th title="Month-to-Date completed tally">MTD</th>
-                  {selectedDepartmentCode === 'SLI' && <>
-                    <th>Completed</th><th>Incomplete</th><th>Canceled</th><th>Total WO</th>
-                  </>}
+                  <th title="Month-to-Date">MTD</th>
                 </tr>
               </thead>
 
@@ -2534,17 +2543,24 @@ export default function Tally() {
 
                     {dates.map(date => {
                       const key = `${team.id}|${date}`
+                      const completed = getCount(team.id, date)
+                      const incomplete = importedStatusCount(team.id, date, 'INCOMPLETE')
+                      const canceled = importedStatusCount(team.id, date, 'CANCELED')
                       return <td key={date}>
                         {editMode ? <input
-                          aria-label={`${team.code} ${date} count`}
+                          aria-label={`${team.code} ${date} completed count`}
                           type="number"
                           min="0"
                           step="1"
                           inputMode="numeric"
-                          value={editDraft[key] ?? getCount(team.id, date)}
+                          value={editDraft[key] ?? completed}
                           onChange={event => setEditDraft(current => ({ ...current, [key]: event.target.value === '' ? 0 : Number(event.target.value) }))}
                           style={{width:'76px',maxWidth:'100%',minHeight:'42px',textAlign:'center',border:'1px solid var(--tally-accent)',borderRadius:'9px',fontSize:'1.05rem',fontWeight:800,background:'var(--tally-card)',color:'var(--text)'}}
-                        /> : <strong title={`${team.code} · ${date} · completed work orders`}>{getCount(team.id, date).toLocaleString()}</strong>}
+                        /> : <div title={`${team.code} · ${date} · Completed / Incomplete / Canceled`} style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}>
+                          <span style={{color:'#167348',fontWeight:850}}>C {completed.toLocaleString()}</span>
+                          <span style={{color:'#a66a13',fontWeight:750}}>I {incomplete.toLocaleString()}</span>
+                          <span style={{color:'#b44747',fontWeight:750}}>X {canceled.toLocaleString()}</span>
+                        </div>}
                       </td>
                     })}
 
@@ -2585,35 +2601,19 @@ export default function Tally() {
                         {getMTD(team.id).toLocaleString()}
                       </strong>
                     </td>
-                    {selectedDepartmentCode === 'SLI' && (() => {
-                      const statusRow = totalLoadsTeamRows.find(item => item.team.id === team.id)
-                      return <>
-                        <td><strong>{(statusRow?.completed ?? 0).toLocaleString()}</strong></td>
-                        <td><strong>{(statusRow?.incomplete ?? 0).toLocaleString()}</strong></td>
-                        <td><strong>{(statusRow?.canceled ?? 0).toLocaleString()}</strong></td>
-                        <td><strong>{(statusRow?.total ?? 0).toLocaleString()}</strong></td>
-                      </>
-                    })()}
                   </tr>
                 ))}
                 <tr className="tally-total-installed-row">
                   <th scope="row">TOTAL INSTALLED</th>
-                  {dates.map((date, index) => <td key={date}><strong>{departmentDailyTotals[index].toLocaleString()}</strong></td>)}
+                  {dates.map((date, index) => <td key={date}><div style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}><span style={{color:'#167348'}}>C {departmentDailyTotals[index].toLocaleString()}</span><span style={{color:'#a66a13'}}>I {dailyStatusTotal(date,'INCOMPLETE').toLocaleString()}</span><span style={{color:'#b44747'}}>X {dailyStatusTotal(date,'CANCELED').toLocaleString()}</span></div></td>)}
                   <td><strong>{departmentWTD.toLocaleString()}</strong></td>
                   <td><strong>{departmentMTD.toLocaleString()}</strong></td>
-                  {selectedDepartmentCode === 'SLI' && <>
-                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.completed,0).toLocaleString()}</strong></td>
-                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.incomplete,0).toLocaleString()}</strong></td>
-                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.canceled,0).toLocaleString()}</strong></td>
-                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.total,0).toLocaleString()}</strong></td>
-                  </>}
                 </tr>
                 <tr className="tally-teams-present-row">
                   <th scope="row">TEAMS PRESENT</th>
                   {dates.map(date => <td key={date}><strong>{activeTeams.filter(team => getCount(team.id, date) > 0).length}</strong></td>)}
                   <td><strong>{activeTeams.filter(team => dates.some(date => date >= weekStart && date <= reportDate && getCount(team.id, date) > 0)).length}</strong></td>
                   <td><strong>{activeTeams.filter(team => monthDates.some(date => date >= monthStart && date <= reportDate && getCount(team.id, date) > 0)).length}</strong></td>
-                  {selectedDepartmentCode === 'SLI' && <td colSpan={4} style={{textAlign:'center'}}>Work-order status totals shown above</td>}
                 </tr>
               </tbody>
             </table>
