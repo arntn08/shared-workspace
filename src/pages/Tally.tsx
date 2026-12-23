@@ -1958,6 +1958,43 @@ export default function Tally() {
       .tally-page .tally-total-loads-table thead th:nth-last-child(2), .tally-page .tally-total-loads-table tbody td:nth-last-child(2) { width:150px !important; min-width:150px !important; max-width:none !important; white-space:nowrap !important; }
       .tally-page .tally-total-loads-table thead th:last-child, .tally-page .tally-total-loads-table tbody td:last-child { width:170px !important; min-width:170px !important; max-width:none !important; white-space:nowrap !important; }
       .tally-page .tally-total-loads-table thead th { white-space:nowrap !important; overflow:visible; }
+
+      /* Table-first desktop layout: compress navigation and reporting controls. */
+      @media (min-width: 761px) and (min-height: 650px) {
+        .tally-page { min-height:0; height:calc(100dvh - 74px); max-height:calc(100dvh - 74px); overflow:hidden; display:flex; flex-direction:column; gap:6px; }
+        .tally-page > .card:first-of-type { flex:0 0 auto; min-height:0; padding:6px 12px !important; margin:0 !important; border-radius:10px !important; }
+        .tally-page > .card:first-of-type label { display:flex; align-items:center; gap:8px; font-size:.72rem; }
+        .tally-page > .card:first-of-type select { min-height:32px; height:32px; margin-left:0 !important; min-width:190px !important; padding:4px 9px; font-size:.78rem; }
+        .tally-page > .card:first-of-type > span { font-size:.7rem !important; }
+        .tally-page .page-head { flex:0 0 auto; margin:0 !important; padding:0 0 5px; align-items:center; }
+        .tally-page .page-head h1 { font-size:1.35rem; line-height:1.1; margin:0; }
+        .tally-page .page-head p { font-size:.68rem; }
+        .tally-page .page-head .btn { min-height:30px; padding:5px 9px; font-size:.7rem; }
+        .tally-page .tally-subtabs { flex:0 0 auto; margin:0 !important; }
+        .tally-page .tally-subtabs .btn { min-height:25px; padding:3px 8px; font-size:.66rem; }
+        .tally-page .tally-live-summary { flex:0 0 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:0 !important; }
+        .tally-page .tally-live-summary .tally-summary-card { padding:5px 10px !important; min-height:42px; border-radius:9px; display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; }
+        .tally-page .tally-live-summary .tally-summary-card > .muted { font-size:.64rem; }
+        .tally-page .tally-live-summary .tally-summary-number { grid-column:2; grid-row:1 / span 2; font-size:1.15rem; line-height:1; margin:0; }
+        .tally-page .tally-live-summary .tally-summary-card small { grid-column:1; font-size:.58rem; line-height:1.1; }
+        .tally-page .tally-control-panel { flex:0 0 auto; padding:5px 9px !important; margin:0 !important; border-radius:10px; }
+        .tally-page .tally-control-layout { grid-template-columns:auto minmax(220px,340px); gap:10px; align-items:center; }
+        .tally-page .tally-view-tabs { gap:5px; }
+        .tally-page .tally-view-tabs .btn { min-height:29px; padding:4px 9px; font-size:.7rem; }
+        .tally-page .tally-toolbar { display:block; }
+        .tally-page .tally-toolbar label { display:none !important; }
+        .tally-page .tally-toolbar > div > div { gap:6px !important; }
+        .tally-page .tally-toolbar .btn { min-height:28px; padding:3px 9px; }
+        .tally-page .tally-control-panel > .tally-note { display:none; }
+        .tally-page .tally-workspace-layout { flex:1 1 auto; min-height:240px; }
+        .tally-page .tally-workspace-layout > .tally-weekly-board { min-height:0; height:100%; }
+        .tally-page .tally-weekly-board { padding:8px !important; margin:0 !important; }
+        .tally-page .tally-edit-banner { margin:0 0 5px !important; padding:0 0 5px !important; }
+        .tally-page .tally-edit-banner h2 { font-size:.86rem; }
+        .tally-page .tally-edit-banner p { font-size:.62rem; margin:1px 0 0; }
+        .tally-page .tally-edit-banner .btn { min-height:26px; padding:3px 8px; font-size:.68rem; }
+        .tally-page .tally-scroll.tally-desktop-table { max-height:none; height:100%; flex:1 1 auto; min-height:0; }
+      }
       `}</style>
 
       <div className="card" style={{display:'flex',alignItems:'center',gap:'.75rem',padding:'.65rem .8rem',borderRadius:14,marginBottom:'1rem',flexWrap:'wrap'}}>
