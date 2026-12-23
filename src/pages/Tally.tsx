@@ -2520,7 +2520,10 @@ export default function Tally() {
                     </th>
                   ))}
                   <th title="Week-to-Date">WTD</th>
-                  <th title="Month-to-Date">MTD</th>
+                  <th title="Month-to-Date completed tally">MTD</th>
+                  {selectedDepartmentCode === 'SLI' && <>
+                    <th>Completed</th><th>Incomplete</th><th>Canceled</th><th>Total WO</th>
+                  </>}
                 </tr>
               </thead>
 
@@ -2582,6 +2585,15 @@ export default function Tally() {
                         {getMTD(team.id).toLocaleString()}
                       </strong>
                     </td>
+                    {selectedDepartmentCode === 'SLI' && (() => {
+                      const statusRow = totalLoadsTeamRows.find(item => item.team.id === team.id)
+                      return <>
+                        <td><strong>{(statusRow?.completed ?? 0).toLocaleString()}</strong></td>
+                        <td><strong>{(statusRow?.incomplete ?? 0).toLocaleString()}</strong></td>
+                        <td><strong>{(statusRow?.canceled ?? 0).toLocaleString()}</strong></td>
+                        <td><strong>{(statusRow?.total ?? 0).toLocaleString()}</strong></td>
+                      </>
+                    })()}
                   </tr>
                 ))}
                 <tr className="tally-total-installed-row">
@@ -2589,12 +2601,19 @@ export default function Tally() {
                   {dates.map((date, index) => <td key={date}><strong>{departmentDailyTotals[index].toLocaleString()}</strong></td>)}
                   <td><strong>{departmentWTD.toLocaleString()}</strong></td>
                   <td><strong>{departmentMTD.toLocaleString()}</strong></td>
+                  {selectedDepartmentCode === 'SLI' && <>
+                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.completed,0).toLocaleString()}</strong></td>
+                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.incomplete,0).toLocaleString()}</strong></td>
+                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.canceled,0).toLocaleString()}</strong></td>
+                    <td><strong>{totalLoadsTeamRows.reduce((sum,item)=>sum+item.total,0).toLocaleString()}</strong></td>
+                  </>}
                 </tr>
                 <tr className="tally-teams-present-row">
                   <th scope="row">TEAMS PRESENT</th>
                   {dates.map(date => <td key={date}><strong>{activeTeams.filter(team => getCount(team.id, date) > 0).length}</strong></td>)}
                   <td><strong>{activeTeams.filter(team => dates.some(date => date >= weekStart && date <= reportDate && getCount(team.id, date) > 0)).length}</strong></td>
                   <td><strong>{activeTeams.filter(team => monthDates.some(date => date >= monthStart && date <= reportDate && getCount(team.id, date) > 0)).length}</strong></td>
+                  {selectedDepartmentCode === 'SLI' && <td colSpan={4} style={{textAlign:'center'}}>Work-order status totals shown above</td>}
                 </tr>
               </tbody>
             </table>
@@ -2639,7 +2658,7 @@ export default function Tally() {
           WTD means Week-to-Date within the selected in-month reporting period. MTD means
           Month-to-Date from the 1st through the reporting date, never including dates
           from the previous or following month. Totals are
-          calculated from unique imported work orders marked COMPLETED. Incomplete and canceled work orders are shown only in Total Loads.
+          calculated from unique imported work orders. For SLI, the additional Completed, Incomplete, Canceled and Total WO columns show monthly unique imported work orders by their recorded status.
         </p>
       </div>
       </div>
