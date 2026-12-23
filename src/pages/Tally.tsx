@@ -2556,11 +2556,11 @@ export default function Tally() {
                           value={editDraft[key] ?? completed}
                           onChange={event => setEditDraft(current => ({ ...current, [key]: event.target.value === '' ? 0 : Number(event.target.value) }))}
                           style={{width:'76px',maxWidth:'100%',minHeight:'42px',textAlign:'center',border:'1px solid var(--tally-accent)',borderRadius:'9px',fontSize:'1.05rem',fontWeight:800,background:'var(--tally-card)',color:'var(--text)'}}
-                        /> : <div title={`${team.code} · ${date} · Completed / Incomplete / Canceled`} style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}>
+                        /> : selectedDepartmentCode === 'SLI' ? <div title={`${team.code} · ${date} · Completed / Incomplete / Canceled`} style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}>
                           <span style={{color:'#167348',fontWeight:850}}>C {completed.toLocaleString()}</span>
                           <span style={{color:'#a66a13',fontWeight:750}}>I {incomplete.toLocaleString()}</span>
                           <span style={{color:'#b44747',fontWeight:750}}>X {canceled.toLocaleString()}</span>
-                        </div>}
+                        </div> : <strong title={`${team.code} · ${date} · completed work orders`}>{completed.toLocaleString()}</strong>}
                       </td>
                     })}
 
@@ -2605,7 +2605,7 @@ export default function Tally() {
                 ))}
                 <tr className="tally-total-installed-row">
                   <th scope="row">TOTAL INSTALLED</th>
-                  {dates.map((date, index) => <td key={date}><div style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}><span style={{color:'#167348'}}>C {departmentDailyTotals[index].toLocaleString()}</span><span style={{color:'#a66a13'}}>I {dailyStatusTotal(date,'INCOMPLETE').toLocaleString()}</span><span style={{color:'#b44747'}}>X {dailyStatusTotal(date,'CANCELED').toLocaleString()}</span></div></td>)}
+                  {dates.map((date, index) => <td key={date}>{selectedDepartmentCode === 'SLI' ? <div style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}><span style={{color:'#167348'}}>C {departmentDailyTotals[index].toLocaleString()}</span><span style={{color:'#a66a13'}}>I {dailyStatusTotal(date,'INCOMPLETE').toLocaleString()}</span><span style={{color:'#b44747'}}>X {dailyStatusTotal(date,'CANCELED').toLocaleString()}</span></div> : <strong>{departmentDailyTotals[index].toLocaleString()}</strong>}</td>)}
                   <td><strong>{departmentWTD.toLocaleString()}</strong></td>
                   <td><strong>{departmentMTD.toLocaleString()}</strong></td>
                 </tr>
