@@ -2469,25 +2469,63 @@ export default function Tally() {
             </label>
             {totalLoadsSearch && <button type="button" className="btn" onClick={() => setTotalLoadsSearch('')}>Clear search</button>}
           </div>
-          <div className="tally-scroll" style={{ maxHeight: '320px' }}>
-            <table className="tally-table">
-              <thead><tr><th>Team</th><th>Total load</th><th>Completed</th><th>Incomplete</th><th>Canceled</th><th>Completion rate</th></tr></thead>
+          <div className="tally-scroll" style={{ maxHeight: '420px' }}>
+            <table className="tally-table tally-total-loads-table">
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  {monthDates.map(date => <th key={date} title={date}>{new Date(`${date}T12:00:00`).toLocaleDateString('en-US',{weekday:'short'})}<br />{new Date(`${date}T12:00:00`).getDate()}</th>)}
+                  <th>Total load</th><th>Completed</th><th>Incomplete</th><th>Canceled</th><th>Completion rate</th>
+                </tr>
+              </thead>
               <tbody>
                 {totalLoadsTeamRows.length ? totalLoadsTeamRows.map(item => (
                   <tr key={item.team.id}>
                     <th scope="row" title={item.team.name} style={{ fontSize: '.72rem', whiteSpace: 'nowrap', letterSpacing: '-0.03em', paddingLeft: '.45rem', paddingRight: '.45rem' }}>{item.team.code}</th>
+                    {monthDates.map(date => {
+                      const daily = monthLoads.filter(row => row.team_id === item.team.id && row.work_date === date)
+                      const count = (status:string) => daily.filter(row => String(row.status).trim().toUpperCase() === status).length
+                      return <td key={date} title={`${item.team.code} · ${date}`} style={{textAlign:'center',fontSize:'.68rem',whiteSpace:'nowrap'}}>
+                        <div style={{display:'grid',gap:2,lineHeight:1.2}}>
+                          <span style={{color:'#167348',fontWeight:800}}>C {count('COMPLETED')}</span>
+                          <span style={{color:'#a66a13',fontWeight:750}}>I {count('INCOMPLETE')}</span>
+                          <span style={{color:'#b44747',fontWeight:750}}>X {count('CANCELED')}</span>
+                        </div>
+                      </td>
+                    })}
                     <td><strong>{item.total.toLocaleString()}</strong></td>
                     <td>{item.completed.toLocaleString()}</td>
                     <td>{item.incomplete.toLocaleString()}</td>
                     <td>{item.canceled.toLocaleString()}</td>
                     <td><strong>{item.completionRate === null ? '—' : `${item.completionRate.toFixed(1)}%`}</strong></td>
                   </tr>
-                )) : <tr><td colSpan={6} style={{ textAlign: 'center', padding: '1.25rem' }}>No teams match your search.</td></tr>}
+                )) : <tr><td colSpan={monthDates.length + 6} style={{ textAlign: 'center', padding: '1.25rem' }}>No teams match your search.</td></tr>}
               </tbody>
+              <tfoot>
+                <tr className="tally-total-installed-row">
+                  <th scope="row">DAILY TOTAL</th>
+                  {monthDates.map(date => {
+                    const daily = monthLoads.filter(row => row.work_date === date)
+                    const count = (status:string) => daily.filter(row => String(row.status).trim().toUpperCase() === status).length
+                    return <td key={date} style={{textAlign:'center',fontSize:'.68rem',whiteSpace:'nowrap'}}>
+                      <div style={{display:'grid',gap:2,lineHeight:1.2}}>
+                        <span style={{color:'#167348'}}>C {count('COMPLETED')}</span>
+                        <span style={{color:'#a66a13'}}>I {count('INCOMPLETE')}</span>
+                        <span style={{color:'#b44747'}}>X {count('CANCELED')}</span>
+                      </div>
+                    </td>
+                  })}
+                  <td><strong>{monthLoads.length.toLocaleString()}</strong></td>
+                  <td>{monthLoads.filter(row=>String(row.status).trim().toUpperCase()==='COMPLETED').length.toLocaleString()}</td>
+                  <td>{monthLoads.filter(row=>String(row.status).trim().toUpperCase()==='INCOMPLETE').length.toLocaleString()}</td>
+                  <td>{monthLoads.filter(row=>String(row.status).trim().toUpperCase()==='CANCELED').length.toLocaleString()}</td>
+                  <td>—</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </>}
-        <p className="tally-note">Total Loads includes unique work orders marked COMPLETED, INCOMPLETE, or CANCELED. WTD/MTD count only COMPLETED work orders.</p>
+        <p className="tally-note">Daily cells show each team's unique work orders by status: C = Completed, I = Incomplete, X = Canceled. The final columns summarize the selected month's totals. WTD/MTD count only COMPLETED work orders.</p>
       </div>
       )}
 
