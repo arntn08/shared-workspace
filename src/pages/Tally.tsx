@@ -1422,10 +1422,18 @@ export default function Tally() {
 
         .tally-page .tally-control-layout {
           display: grid;
-          grid-template-columns: auto auto minmax(0, 1fr);
-          gap: 1rem;
-          align-items: end;
+          grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
+          gap: .5rem .8rem;
+          align-items: center;
         }
+        .tally-page .tally-department-inline { display:flex; align-items:center; gap:.55rem; min-width:0; }
+        .tally-page .tally-department-inline label { font-size:.72rem; }
+        .tally-page .tally-department-inline select { height:30px; min-height:30px; padding:3px 8px; font-size:.72rem; }
+        .tally-page .tally-view-tools { grid-column:1 / -1; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+        .tally-page .tally-toolbar { min-width:0; }
+        .tally-page .tally-toolbar > div { display:flex; justify-content:flex-end; }
+        .tally-page .tally-toolbar > div > div { gap:.35rem !important; }
+        .tally-page .tally-toolbar .btn { min-height:29px; padding:3px 8px; }
         .tally-page .tally-view-tabs {
           display: flex;
           gap: .5rem;
@@ -1834,7 +1842,12 @@ export default function Tally() {
           .tally-page .tally-live-summary small { display: none; }
           .tally-page .tally-live-summary .muted { font-size: .65rem; }
           .tally-page .tally-control-panel { flex: 0 0 auto; padding: 7px 10px !important; margin: 0 !important; }
-          .tally-page .tally-control-layout { grid-template-columns: auto auto minmax(220px,1fr); gap: 10px; align-items: center; }
+          .tally-page .tally-control-layout { grid-template-columns: minmax(190px,240px) minmax(0,1fr); gap: 6px 10px; align-items: center; }
+          .tally-page .tally-view-tools { grid-column:1 / -1; display:flex; align-items:center; gap:6px; }
+          .tally-page .tally-department-inline { gap:6px; }
+          .tally-page .tally-department-inline label { font-size:.66rem; }
+          .tally-page .tally-department-inline select { height:29px; min-height:29px; font-size:.7rem; }
+          .tally-page .tally-toolbar > div { justify-content:flex-end; }
           .tally-page .tally-view-tabs { gap: 5px; }
           .tally-page .tally-view-tabs .btn { min-height: 29px; padding: 4px 9px; font-size: .72rem; }
           .tally-page .tally-toolbar { grid-template-columns: minmax(170px,1fr) minmax(210px,1fr); gap: 8px; }
@@ -2043,14 +2056,14 @@ export default function Tally() {
       }
       `}</style>
 
-      <div className="card" style={{display:'flex',alignItems:'center',gap:'.75rem',padding:'.65rem .8rem',borderRadius:14,marginBottom:'1rem',flexWrap:'wrap'}}>
+      {selectedDepartmentCode === 'QA' && <div className="card" style={{display:'flex',alignItems:'center',gap:'.75rem',padding:'.65rem .8rem',borderRadius:14,marginBottom:'1rem',flexWrap:'wrap'}}>
         <label style={{fontWeight:750}}>Department
           <select value={departmentId} onChange={event=>setDepartmentId(event.target.value)} style={{marginLeft:'.65rem',minWidth:220}}>
             {departments.filter(item=>item.active).sort((a,b)=>a.code.localeCompare(b.code)).map(item=><option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}
           </select>
         </label>
-        <span className="muted" style={{fontSize:'.8rem'}}>Counted reports · {selectedDepartmentCode === 'QA' ? 'QA activity' : 'Installation performance'}</span>
-      </div>
+        <span className="muted" style={{fontSize:'.8rem'}}>Counted reports · QA activity</span>
+      </div>}
       {selectedDepartmentCode === 'QA' ? <>
         <div className="page-head">
           <div>
@@ -2389,6 +2402,26 @@ export default function Tally() {
 
       <div className="card tally-control-panel" style={{ marginBottom: '1rem' }}>
         <div className="tally-control-layout">
+          <div className="tally-department-inline">
+            <label style={{fontWeight:750,whiteSpace:'nowrap'}}>Department</label>
+            <select aria-label="Department" value={departmentId} onChange={event=>setDepartmentId(event.target.value)} style={{minWidth:0,width:'100%'}}>
+              {departments.filter(item=>item.active).sort((a,b)=>a.code.localeCompare(b.code)).map(item=><option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}
+            </select>
+          </div>
+          <div className="tally-toolbar">
+            <div>
+              <div style={{display:'flex',gap:'.35rem',alignItems:'center',justifyContent:'center'}}>
+                <button type="button" className="btn" aria-label="Previous week" onClick={() => changeWeek(-1)}>←</button>
+                <div style={{flex:'0 1 auto',minWidth:0,textAlign:'center',fontWeight:700,whiteSpace:'nowrap',fontSize:'.82rem'}}>
+                  {new Date(`${weekStart}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  {' — '}
+                  {new Date(`${weekEnd}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </div>
+                <button type="button" className="btn" aria-label="Next week" onClick={() => changeWeek(1)}>→</button>
+              </div>
+            </div>
+          </div>
+          <div className="tally-view-tools">
           <div role="tablist" aria-label="Installation tally views" className="tally-view-tabs">
             <button
               type="button"
@@ -2418,22 +2451,6 @@ export default function Tally() {
           >
             Monthly Team Quota · View table
           </button>
-
-          <div className="tally-toolbar">
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.4rem' }}>
-                Reporting week
-              </label>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <button type="button" className="btn" aria-label="Previous week" onClick={() => changeWeek(-1)}>←</button>
-                <div style={{ flex: 1, minWidth: 0, textAlign: 'center', fontWeight: 700 }}>
-                  {new Date(`${weekStart}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  {' — '}
-                  {new Date(`${weekEnd}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </div>
-                <button type="button" className="btn" aria-label="Next week" onClick={() => changeWeek(1)}>→</button>
-              </div>
-            </div>
           </div>
         </div>
         {tallyView === 'wtd-mtd' && (
