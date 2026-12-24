@@ -2681,8 +2681,6 @@ export default function Tally() {
                     {dates.map(date => {
                       const key = `${team.id}|${date}`
                       const completed = getCount(team.id, date)
-                      const incomplete = importedStatusCount(team.id, date, 'INCOMPLETE')
-                      const canceled = importedStatusCount(team.id, date, 'CANCELED')
                       return <td key={date}>
                         {editMode ? <input
                           aria-label={`${team.code} ${date} completed count`}
@@ -2693,11 +2691,7 @@ export default function Tally() {
                           value={editDraft[key] ?? completed}
                           onChange={event => setEditDraft(current => ({ ...current, [key]: event.target.value === '' ? 0 : Number(event.target.value) }))}
                           style={{width:'76px',maxWidth:'100%',minHeight:'42px',textAlign:'center',border:'1px solid var(--tally-accent)',borderRadius:'9px',fontSize:'1.05rem',fontWeight:800,background:'var(--tally-card)',color:'var(--text)'}}
-                        /> : selectedDepartmentCode === 'SLI' ? <div title={`${team.code} · ${date} · Completed / Incomplete / Canceled`} style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}>
-                          <span style={{color:'#167348',fontWeight:850}}>C {completed.toLocaleString()}</span>
-                          <span style={{color:'#a66a13',fontWeight:750}}>I {incomplete.toLocaleString()}</span>
-                          <span style={{color:'#b44747',fontWeight:750}}>X {canceled.toLocaleString()}</span>
-                        </div> : <strong title={`${team.code} · ${date} · completed work orders`}>{completed.toLocaleString()}</strong>}
+                        /> : <strong title={`${team.code} · ${date} · completed installations`}>{completed.toLocaleString()}</strong>}
                       </td>
                     })}
 
@@ -2742,7 +2736,7 @@ export default function Tally() {
                 ))}
                 <tr className="tally-total-installed-row">
                   <th scope="row">TOTAL INSTALLED</th>
-                  {dates.map((date, index) => <td key={date}>{selectedDepartmentCode === 'SLI' ? <div style={{display:'grid',gap:'2px',lineHeight:1.2,fontSize:'.72rem',fontVariantNumeric:'tabular-nums'}}><span style={{color:'#167348'}}>C {departmentDailyTotals[index].toLocaleString()}</span><span style={{color:'#a66a13'}}>I {dailyStatusTotal(date,'INCOMPLETE').toLocaleString()}</span><span style={{color:'#b44747'}}>X {dailyStatusTotal(date,'CANCELED').toLocaleString()}</span></div> : <strong>{departmentDailyTotals[index].toLocaleString()}</strong>}</td>)}
+                  {dates.map((date, index) => <td key={date}><strong>{departmentDailyTotals[index].toLocaleString()}</strong></td>)}
                   <td><strong>{departmentWTD.toLocaleString()}</strong></td>
                   <td><strong>{departmentMTD.toLocaleString()}</strong></td>
                 </tr>
@@ -2794,8 +2788,7 @@ export default function Tally() {
         <p className="tally-note">
           WTD means Week-to-Date within the selected in-month reporting period. MTD means
           Month-to-Date from the 1st through the reporting date, never including dates
-          from the previous or following month. Totals are
-          calculated from unique imported work orders. For SLI, the additional Completed, Incomplete, Canceled and Total WO columns show monthly unique imported work orders by their recorded status.
+          from the previous or following month. WTD / MTD and the daily table show completed installations only. Use the separate Total Loads window for the daily Completed, Incomplete and Canceled work-order breakdown.
         </p>
       </div>
       </div>
