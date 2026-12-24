@@ -1956,10 +1956,24 @@ export default function Tally() {
   left: 0 !important;
   z-index: 7 !important;
 }
-      .tally-page .tally-total-loads-table { width:100%; min-width:980px; table-layout:fixed; }
-      .tally-page .tally-total-loads-table thead th:nth-last-child(2), .tally-page .tally-total-loads-table tbody td:nth-last-child(2) { width:150px !important; min-width:150px !important; max-width:none !important; white-space:nowrap !important; }
-      .tally-page .tally-total-loads-table thead th:last-child, .tally-page .tally-total-loads-table tbody td:last-child { width:170px !important; min-width:170px !important; max-width:none !important; white-space:nowrap !important; }
-      .tally-page .tally-total-loads-table thead th { white-space:nowrap !important; overflow:visible; }
+      /* Total Loads is a wide daily ledger: preserve readable day columns and scroll horizontally. */
+      .tally-page .tally-total-loads-scroll { width:100%; max-width:100%; overflow:auto !important; overscroll-behavior:contain; }
+      .tally-page .tally-total-loads-table { width:max-content !important; min-width:max-content !important; table-layout:auto !important; border-collapse:separate; border-spacing:0; }
+      .tally-page .tally-total-loads-table th,
+      .tally-page .tally-total-loads-table td { box-sizing:border-box; }
+      .tally-page .tally-total-loads-table thead th:not(:first-child):not(:nth-last-child(-n+5)),
+      .tally-page .tally-total-loads-table tbody td:not(:nth-child(1)):not(:nth-last-child(-n+5)),
+      .tally-page .tally-total-loads-table tfoot td:not(:nth-child(1)):not(:nth-last-child(-n+5)) { width:58px !important; min-width:58px !important; max-width:58px !important; padding:5px 3px !important; text-align:center; white-space:nowrap !important; }
+      .tally-page .tally-total-loads-table thead th:not(:first-child):not(:nth-last-child(-n+5)) { height:48px; line-height:1.2; font-size:.7rem !important; white-space:normal !important; overflow:hidden !important; }
+      .tally-page .tally-total-loads-table th:first-child,
+      .tally-page .tally-total-loads-table tbody th:first-child { position:sticky; left:0; z-index:4; width:132px !important; min-width:132px !important; max-width:132px !important; background:#e8eef8; white-space:nowrap; }
+      .tally-page .tally-total-loads-table thead th:first-child { z-index:7; background:#dce7f3; }
+      .tally-page .tally-total-loads-table thead th:nth-last-child(-n+5),
+      .tally-page .tally-total-loads-table tbody td:nth-last-child(-n+5),
+      .tally-page .tally-total-loads-table tfoot td:nth-last-child(-n+5) { min-width:96px !important; width:96px !important; max-width:130px !important; white-space:nowrap !important; }
+      .tally-page .tally-total-loads-table tbody td > div { min-width:0; }
+      .tally-page .tally-total-loads-table tbody td > div span,
+      .tally-page .tally-total-loads-table tfoot td > div span { font-size:.68rem; }
 
       /* Table-first desktop layout: compress navigation and reporting controls. */
       @media (min-width: 761px) and (min-height: 650px) {
@@ -2471,7 +2485,7 @@ export default function Tally() {
             </label>
             {totalLoadsSearch && <button type="button" className="btn" onClick={() => setTotalLoadsSearch('')}>Clear search</button>}
           </div>
-          <div className="tally-scroll" style={{ maxHeight: '420px' }}>
+          <div className="tally-scroll tally-total-loads-scroll" style={{ maxHeight: '420px' }}>
             <table className="tally-table tally-total-loads-table">
               <thead>
                 <tr>
