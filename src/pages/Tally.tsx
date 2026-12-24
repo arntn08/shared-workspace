@@ -1422,7 +1422,7 @@ export default function Tally() {
 
         .tally-page .tally-control-layout {
           display: grid;
-          grid-template-columns: auto minmax(0, 1fr);
+          grid-template-columns: auto auto minmax(0, 1fr);
           gap: 1rem;
           align-items: end;
         }
@@ -1834,7 +1834,7 @@ export default function Tally() {
           .tally-page .tally-live-summary small { display: none; }
           .tally-page .tally-live-summary .muted { font-size: .65rem; }
           .tally-page .tally-control-panel { flex: 0 0 auto; padding: 7px 10px !important; margin: 0 !important; }
-          .tally-page .tally-control-layout { grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: center; }
+          .tally-page .tally-control-layout { grid-template-columns: auto auto minmax(220px,1fr); gap: 10px; align-items: center; }
           .tally-page .tally-view-tabs { gap: 5px; }
           .tally-page .tally-view-tabs .btn { min-height: 29px; padding: 4px 9px; font-size: .72rem; }
           .tally-page .tally-toolbar { grid-template-columns: minmax(170px,1fr) minmax(210px,1fr); gap: 8px; }
@@ -2208,9 +2208,6 @@ export default function Tally() {
         </section>
       </div>}
 
-      <div className="tally-subtabs" style={{display:'flex',gap:'.6rem',marginBottom:'1rem',flexWrap:'wrap'}}>
-        <button type="button" className={quotaOpen?'btn':'btn secondary'} onClick={()=>setQuotaOpen(true)}>Monthly Team Quota · View table</button>
-      </div>
       {quotaOpen&&<div className="tally-quota-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setQuotaOpen(false)}}>
         <section className="card tally-quota-modal" role="dialog" aria-modal="true" aria-label="Monthly team quota">
           <div style={{display:'flex',justifyContent:'space-between',gap:'.75rem',alignItems:'center',flexWrap:'wrap'}}>
@@ -2412,6 +2409,15 @@ export default function Tally() {
               Total Loads
             </button>
           </div>
+
+          <button
+            type="button"
+            className={quotaOpen ? 'btn' : 'btn secondary'}
+            onClick={() => setQuotaOpen(true)}
+            style={{whiteSpace:'nowrap',minHeight:29,padding:'4px 10px',fontSize:'.72rem',justifySelf:'start'}}
+          >
+            Monthly Team Quota · View table
+          </button>
 
           <div className="tally-toolbar">
             <div>
