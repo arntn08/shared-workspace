@@ -1873,24 +1873,24 @@ export default function Tally() {
             flex: 1 1 auto;
             min-height: 0;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 188px;
-            grid-template-rows: minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr);
             gap: 8px;
             align-items: stretch;
           }
           .tally-page .tally-workspace-layout > .tally-department-summary {
-            grid-column: 2;
+            grid-column: 1;
             grid-row: 1;
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 7px;
             margin: 0;
             min-width: 0;
-            align-self: start;
+            align-self: stretch;
           }
           .tally-page .tally-workspace-layout > .tally-weekly-board {
             grid-column: 1;
-            grid-row: 1;
+            grid-row: 2;
             min-width: 0;
             height: 100%;
           }
@@ -2343,18 +2343,6 @@ export default function Tally() {
       {error && <div className="notice error">{error}</div>}
       {message && <div className="notice">{message}</div>}
 
-      <div className="tally-summary tally-live-summary" aria-live="polite">
-        <div className="tally-summary-card tally-live-card">
-          <span className="muted">Completed installed · {month}</span>
-          <div className="tally-summary-number">{completedInstalled.toLocaleString()}</div>
-          <small className="muted">Unique imported work orders marked COMPLETED</small>
-        </div>
-        <div className="tally-summary-card tally-live-card">
-          <span className="muted">Days remaining in month</span>
-          <div className="tally-summary-number">{daysRemaining}</div>
-          <small className="muted">{month === getCurrentMonth() ? 'Until month-end' : 'Based on selected month'}</small>
-        </div>
-      </div>
 
       {importPreview && (
         <div className="tally-import-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !importing) setImportPreview(null) }}>
@@ -2595,6 +2583,16 @@ export default function Tally() {
       <>
       <div className="tally-workspace-layout">
       <div className="tally-summary tally-department-summary">
+        <div className="tally-summary-card tally-live-card tally-department-summary-card">
+          <div className="muted">Completed installed · {month}</div>
+          <div className="tally-summary-number">{completedInstalled.toLocaleString()}</div>
+          <div className="muted" style={{fontSize:'.68rem'}}>Completed work orders · this month</div>
+        </div>
+        <div className="tally-summary-card tally-live-card tally-department-summary-card">
+          <div className="muted">Days remaining</div>
+          <div className="tally-summary-number">{daysRemaining}</div>
+          <div className="muted" style={{fontSize:'.68rem'}}>{month === getCurrentMonth() ? 'Until month-end' : 'Selected month'}</div>
+        </div>
         <div className="tally-summary-card tally-department-summary-card">
           <div className="muted">Department WTD</div>
           <div className="tally-summary-number">
