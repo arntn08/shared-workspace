@@ -1982,6 +1982,25 @@ export default function Tally() {
       .tally-page .tally-total-loads-table thead th:nth-last-child(-n+5),
       .tally-page .tally-total-loads-table tbody td:nth-last-child(-n+5),
       .tally-page .tally-total-loads-table tfoot td:nth-last-child(-n+5) { min-width:96px !important; width:96px !important; max-width:130px !important; white-space:nowrap !important; }
+      /* Keep Canceled and Completion rate visible at the right edge during horizontal scrolling. */
+      .tally-page .tally-total-loads-table thead th:nth-last-child(1),
+      .tally-page .tally-total-loads-table tbody td:nth-last-child(1),
+      .tally-page .tally-total-loads-table tfoot td:nth-last-child(1) {
+        position:sticky; right:0; z-index:5; width:132px !important; min-width:132px !important; max-width:132px !important;
+        background:#8a641f; color:#fff; box-shadow:-3px 0 6px rgba(25,40,60,.10);
+      }
+      .tally-page .tally-total-loads-table tbody td:nth-last-child(1),
+      .tally-page .tally-total-loads-table tfoot td:nth-last-child(1) { background:#f0f3f8; color:inherit; }
+      .tally-page .tally-total-loads-table thead th:nth-last-child(2),
+      .tally-page .tally-total-loads-table tbody td:nth-last-child(2),
+      .tally-page .tally-total-loads-table tfoot td:nth-last-child(2) {
+        position:sticky; right:132px; z-index:5; width:104px !important; min-width:104px !important; max-width:104px !important;
+        background:#8a641f; color:#fff; box-shadow:-3px 0 6px rgba(25,40,60,.08);
+      }
+      .tally-page .tally-total-loads-table tbody td:nth-last-child(2),
+      .tally-page .tally-total-loads-table tfoot td:nth-last-child(2) { background:#f0f3f8; color:inherit; }
+      .tally-page .tally-total-loads-table thead th:nth-last-child(1),
+      .tally-page .tally-total-loads-table thead th:nth-last-child(2) { z-index:8; }
       .tally-page .tally-total-loads-table tbody td > div { min-width:0; }
       .tally-page .tally-total-loads-table tbody td > div span,
       .tally-page .tally-total-loads-table tfoot td > div span { font-size:.68rem; }
