@@ -202,6 +202,7 @@ export default function Tally() {
   const [loadBreakdownError, setLoadBreakdownError] = useState('')
   const [tallyView, setTallyView] = useState<'wtd-mtd' | 'total-loads'>('wtd-mtd')
   const [totalLoadsSearch, setTotalLoadsSearch] = useState('')
+  const [totalLoadsMinimized, setTotalLoadsMinimized] = useState(false)
   const [totalLoadsSort, setTotalLoadsSort] = useState<'' | 'high-low' | 'low-high'>('')
   const [quotaOpen, setQuotaOpen] = useState(false)
   const [quotaSort, setQuotaSort] = useState<'' | 'high-low' | 'low-high'>('')
@@ -1956,7 +1957,17 @@ export default function Tally() {
   left: 0 !important;
   z-index: 7 !important;
 }
-      /* Total Loads is a wide daily ledger: preserve readable day columns and scroll horizontally. */
+      .tally-page .tally-total-loads-backdrop { position:fixed; inset:0; z-index:1200; background:rgba(12,22,36,.38); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:24px; }
+      .tally-page .tally-total-loads-window { width:min(96vw,1500px); height:min(88vh,900px); margin:0 !important; padding:0 !important; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 80px rgba(0,0,0,.28); border:1px solid var(--tally-border); }
+      .tally-page .tally-total-loads-windowbar { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border-bottom:1px solid var(--tally-border); background:var(--tally-soft); }
+      .tally-page .tally-total-loads-window-actions { display:flex; gap:6px; }
+      .tally-page .tally-total-loads-window-actions .btn { min-width:34px; min-height:30px; padding:3px 9px; font-size:1rem; }
+      .tally-page .tally-total-loads-windowbody { flex:1 1 auto; min-height:0; overflow:auto; padding:14px; }
+      .tally-page .tally-total-loads-minimized { position:fixed; right:24px; bottom:20px; z-index:1201; display:flex; align-items:center; gap:12px; border:1px solid var(--tally-border); border-radius:12px; padding:11px 16px; background:var(--tally-card); color:var(--text); box-shadow:0 8px 28px rgba(0,0,0,.2); font-weight:750; cursor:pointer; }
+      .tally-page .tally-total-loads-window .tally-total-loads-scroll { max-height:none !important; max-height:calc(88vh - 330px) !important; }
+      @media(max-width:760px) { .tally-page .tally-total-loads-backdrop { padding:8px; align-items:stretch; } .tally-page .tally-total-loads-window { width:100%; height:100%; max-height:100%; } .tally-page .tally-total-loads-windowbody { padding:9px; } .tally-page .tally-total-loads-window .tally-total-loads-scroll { max-height:calc(100% - 280px) !important; } }
+
+            /* Total Loads is a wide daily ledger: preserve readable day columns and scroll horizontally. */
       .tally-page .tally-total-loads-scroll { width:100%; max-width:100%; overflow:auto !important; overscroll-behavior:contain; }
       .tally-page .tally-total-loads-table { width:max-content !important; min-width:max-content !important; table-layout:auto !important; border-collapse:separate; border-spacing:0; }
       .tally-page .tally-total-loads-table th,
@@ -2389,7 +2400,7 @@ export default function Tally() {
               role="tab"
               aria-selected={tallyView === 'total-loads'}
               className={tallyView === 'total-loads' ? 'btn primary' : 'btn'}
-              onClick={() => setTallyView('total-loads')}
+              onClick={() => { setTallyView('total-loads'); setTotalLoadsMinimized(false) }}
             >
               Total Loads
             </button>
@@ -2421,8 +2432,17 @@ export default function Tally() {
         )}
       </div>
 
-      {tallyView === 'total-loads' && (
-      <div className="card" style={{ marginBottom: '1rem' }}>
+      {tallyView === 'total-loads' && !totalLoadsMinimized && (
+      <div className="tally-total-loads-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setTallyView('wtd-mtd'); setTotalLoadsMinimized(false) } }}>
+      <section className="card tally-total-loads-window" role="dialog" aria-modal="true" aria-labelledby="total-loads-title">
+        <div className="tally-total-loads-windowbar">
+          <strong id="total-loads-title">Total Loads · {month}</strong>
+          <div className="tally-total-loads-window-actions">
+            <button type="button" className="btn" aria-label="Minimize Total Loads window" title="Minimize" onClick={() => setTotalLoadsMinimized(true)}>—</button>
+            <button type="button" className="btn" aria-label="Close Total Loads window" title="Close" onClick={() => { setTallyView('wtd-mtd'); setTotalLoadsMinimized(false) }}>×</button>
+          </div>
+        </div>
+        <div className="tally-total-loads-windowbody">
         <div className="tally-month-title">
           <div>
             <h2 style={{ margin: 0 }}>Imported load status</h2>
@@ -2542,7 +2562,14 @@ export default function Tally() {
           </div>
         </>}
         <p className="tally-note">Daily cells show each team's unique work orders by status: C = Completed, I = Incomplete, X = Canceled. The final columns summarize the selected month's totals. WTD/MTD count only COMPLETED work orders.</p>
+        </div>
+      </section>
       </div>
+      )}
+      {tallyView === 'total-loads' && totalLoadsMinimized && (
+        <button type="button" className="tally-total-loads-minimized" onClick={() => setTotalLoadsMinimized(false)}>
+          <span>▤</span> Total Loads · {month} <span aria-hidden="true">↑</span>
+        </button>
       )}
 
       {tallyView === 'wtd-mtd' && (
