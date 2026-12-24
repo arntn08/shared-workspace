@@ -2024,7 +2024,7 @@ export default function Tally() {
         .tally-page .tally-live-summary .tally-summary-number { grid-column:2; grid-row:1 / span 2; font-size:1.15rem; line-height:1; margin:0; }
         .tally-page .tally-live-summary .tally-summary-card small { grid-column:1; font-size:.58rem; line-height:1.1; }
         .tally-page .tally-control-panel { flex:0 0 auto; padding:5px 9px !important; margin:0 !important; border-radius:10px; }
-        .tally-page .tally-control-layout { grid-template-columns:auto minmax(220px,340px); gap:10px; align-items:center; }
+        .tally-page .tally-control-layout { grid-template-columns:auto auto minmax(220px,1fr); gap:10px; align-items:center; }
         .tally-page .tally-view-tabs { gap:5px; }
         .tally-page .tally-view-tabs .btn { min-height:29px; padding:4px 9px; font-size:.7rem; }
         .tally-page .tally-toolbar { display:block; }
